@@ -8,6 +8,8 @@ from . import catalog, client, connections
 
 def _norm(item):
     mid = item.get("id") or item.get("name") or ""
+    if mid.startswith("models/"):        # Google lists "models/gemini-..."; chat calls use the bare name
+        mid = mid[len("models/"):]
     pricing = item.get("pricing") or {}
     free = mid.endswith(":free")
     try:

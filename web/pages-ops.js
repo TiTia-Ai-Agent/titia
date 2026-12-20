@@ -125,14 +125,14 @@ PAGES.channels = {async load(){
   box.append(el('section', {class:'sec'}, el('h2', {}, 'Apps'), tcard, wcard));
 
   const pend = st.pairing.pending, appr = st.pairing.approved, pc = el('section', {class:'sec'}, el('h2', {}, 'People'), el('p', {class:'lead'}, 'When someone new messages the bot, they get an 8-letter code. Approve it only if you know who it is.'));
-  pc.append(el('h3', {style:'font:700 16px var(--serif);margin:0 0 6px'}, 'Waiting for approval'));
+  pc.append(el('h3', {style:'font:600 16px var(--serif);margin:0 0 6px'}, 'Waiting for approval'));
   if(!pend.length) pc.append(el('p', {class:'muted'}, 'Nobody is waiting.'));
   pend.forEach(p => pc.append(el('div', {class:'keyrow'}, el('span', {class:'l'}, p.platform), el('span', {class:'mono'}, p.code+'   '+(p.name||'')+'  (id '+p.user+')'), el('span', {class:'muted', style:'font-size:12.5px'}, p.minutes_left+' min left'),
     el('button', {class:'btn sm', on:{click:()=>act(null, async()=>{ await api('/api/pairing/approve', {method:'POST', ...jbody({platform:p.platform, code:p.code})}); reload(); }, 'Approved')}}, 'Approve'),
     el('button', {class:'btn danger sm', on:{click:()=>act(null, async()=>{ await api('/api/pairing/deny', {method:'POST', ...jbody({platform:p.platform, code:p.code})}); reload(); })}}, 'Deny'))));
   const manual = input('text', '', 'Code from the person, e.g. K7M2QX9P'), mp = select([['telegram','Telegram'],['whatsapp','WhatsApp']]);
   pc.append(el('div', {class:'grid3', style:'margin-top:10px;align-items:end'}, fld('Channel', mp), fld('Enter a code', manual), el('div', {class:'fld'}, el('button', {class:'btn sm', on:{click:e=>act(e.target, async()=>{ await api('/api/pairing/approve', {method:'POST', ...jbody({platform:mp.value, code:manual.value})}); reload(); }, 'Approved')}}, 'Approve code'))));
-  pc.append(el('h3', {style:'font:700 16px var(--serif);margin:22px 0 6px'}, 'Approved'));
+  pc.append(el('h3', {style:'font:600 16px var(--serif);margin:22px 0 6px'}, 'Approved'));
   if(!appr.length) pc.append(el('p', {class:'muted'}, 'No approved people yet (the allowed lists above are separate).'));
   appr.forEach(p => pc.append(el('div', {class:'keyrow'}, el('span', {class:'l'}, p.platform), el('span', {class:'mono'}, (p.name||'')+'  (id '+p.user+')'), el('button', {class:'btn danger sm', on:{click:()=>ask('Remove access?', 'They get a new code if they message again.', 'Remove access', async()=>{ await api('/api/pairing/revoke', {method:'POST', ...jbody({platform:p.platform, user:p.user})}); reload(); })}}, 'Remove'))));
   box.append(pc);

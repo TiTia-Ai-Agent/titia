@@ -6,50 +6,61 @@
 <title>TiTia</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0f1311">
-<script>try{var t=localStorage.getItem("titia_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="alternate icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0e11">
+<script>try{var t=localStorage.getItem("titia_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/pages.css">
 <style>
-@font-face{font-family:"Montserrat";src:url(/fonts/Montserrat.woff) format("woff");font-weight:100 900;font-display:swap}
-@font-face{font-family:"DM Sans";src:url(/fonts/DMSans.woff) format("woff");font-weight:100 1000;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/Inter-400.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/Inter-500.woff) format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/Inter-600.woff) format("woff");font-weight:600 900;font-display:swap}
+@font-face{font-family:"Inter Display";src:url(/fonts/InterDisplay-600.woff) format("woff");font-weight:500 900;font-display:swap}
 
-/* ---- tokens: dark is the default, light is a switch in the sidebar ---- */
-:root{
-  /* Moss and marigold: flat colours, no gradients, no glow */
-  --bg:#0f1311; --panel:#141a16; --card:#1a211c; --raise:#232c26; --field:#0f1411;
-  --line:rgba(231,238,222,.09); --line2:rgba(231,238,222,.2);
-  --ink:#eceee5; --muted:#8f998d;
-  --accent:#f2b632; --accent2:#f2b632; --accent-ink:#1b1403;
-  --hl:#f2b632; --mint:#8ad39c; --mint-ink:#0b2414;
-  --danger:#f2766a; --warn:#f08a4b; --amber:#f08a4b;
-  --shadow:0 10px 30px rgba(0,0,0,.35);
-  --head:"Montserrat","DM Sans",system-ui,sans-serif; --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+/* ---- tokens: light and dark follow the device until you press the switch in the sidebar ----
+   Cool paper and ink. The only colour is a quiet blue for focus and links; the main button is ink. */
+:root,:root[data-theme=dark]{
+  --bg:#0c0e11; --panel:#111418; --card:#14181d; --raise:#1b2027; --field:#0f1215;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+  --ink:#e9ecf0; --muted:#8b94a1;
+  --accent:#e9ecf0; --accent2:#86a0ff; --accent-ink:#0c0e11;
+  --hl:#2c3f78; --mint:#4cc38a; --mint-ink:#06231a;
+  --danger:#ff7a70; --warn:#f0a25a; --amber:#f0a25a;
+  --shadow:0 12px 32px rgba(0,0,0,.45);
+  --head:"Inter Display","Inter",system-ui,sans-serif; --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --r1:6px; --r2:8px; --r3:12px;
   /* older names, kept so every page and script keeps working */
   --slate:var(--muted); --rule:var(--line); --white:var(--card); --tint:var(--raise); --violet:var(--accent); --violet-ink:var(--accent-ink);
   --rail-slate:var(--muted); --rail-ink:var(--ink); --rail-line:var(--line); --serif:var(--head);
+  color-scheme:dark;
 }
 :root[data-theme=light]{
-  --bg:#f3f1ea; --panel:#faf8f3; --card:#ffffff; --raise:#ebe8de; --field:#f6f4ee;
-  --line:rgba(31,40,28,.12); --line2:rgba(31,40,28,.24);
-  --ink:#171a15; --muted:#666d62;
-  --accent:#1f5f3f; --accent2:#1f5f3f; --accent-ink:#ffffff;
-  --hl:#efb62a; --mint:#2c8a55; --mint-ink:#ffffff;
-  --danger:#c93a2e; --warn:#b4520f; --amber:#b4520f;
-  --shadow:0 10px 30px rgba(40,45,30,.12);
+  --bg:#ffffff; --panel:#f6f7f9; --card:#ffffff; --raise:#eef0f3; --field:#ffffff;
+  --line:rgba(15,23,32,.10); --line2:rgba(15,23,32,.20);
+  --ink:#0f1720; --muted:#5b6571;
+  --accent:#0f1720; --accent2:#2b57d9; --accent-ink:#ffffff;
+  --hl:#dce6ff; --mint:#148556; --mint-ink:#ffffff;
+  --danger:#c4352d; --warn:#b05a0b; --amber:#b05a0b;
+  --shadow:0 1px 2px rgba(15,23,32,.06),0 12px 28px rgba(15,23,32,.10);
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.5 var(--sans);font-feature-settings:"calt","kern";-webkit-font-smoothing:antialiased;overflow:hidden}
+b,strong,th{font-weight:600}
+h1,h2,h3,h4{font-weight:600}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:var(--r2)}
 svg{display:block}
-::selection{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+::selection{background:color-mix(in srgb,var(--accent2) 28%,transparent)}
 *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 
 /* TiTia's mark: a flat monogram tile */
-.orb{border-radius:28%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;position:relative;flex:none}
-.orb::after{content:"T";font:800 .58em/1 var(--head);letter-spacing:-.04em}
+/* TiTia mark: a T and an i whose dot is the one blue accent. Light page = ink tile, dark page = light tile. */
+.orb{display:block;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22120%22 fill=%22%23e9ecf0%22/%3E%3Cg transform=%22translate(9 -6)%22%3E%3Cpath d=%22M110 134h160v58h-51v198h-58V192h-51z%22 fill=%22%230f1720%22/%3E%3Crect x=%22326%22 y=%22248%22 width=%2258%22 height=%22142%22 fill=%22%230f1720%22/%3E%3Ccircle cx=%22355%22 cy=%22172%22 r=%2238%22 fill=%22%232b57d9%22/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+:root[data-theme=light] .orb{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22120%22 fill=%22%230f1720%22/%3E%3Cg transform=%22translate(9 -6)%22%3E%3Cpath d=%22M110 134h160v58h-51v198h-58V192h-51z%22 fill=%22%23ffffff%22/%3E%3Crect x=%22326%22 y=%22248%22 width=%2258%22 height=%22142%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%22355%22 cy=%22172%22 r=%2238%22 fill=%22%235b86ff%22/%3E%3C/g%3E%3C/svg%3E")}
 
 /* what is new, learned or free gets a mint marker */
 .hl{color:var(--ink);background:color-mix(in srgb,var(--hl) 34%,transparent);box-shadow:inset 0 -2px 0 var(--hl);padding:.05em .3em;margin:0 -.1em;border-radius:.2em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -59,37 +70,54 @@ svg{display:block}
 #app{display:grid;grid-template-columns:262px minmax(0,1fr);gap:0;padding:0;height:100dvh}
 
 /* ---------- sidebar ---------- */
-#rail{background:var(--panel);border-right:1px solid var(--line);color:var(--ink);display:flex;flex-direction:column;min-height:0;padding:18px 0 0;overflow:hidden}
-.brand{display:flex;align-items:center;gap:11px;padding:0 22px 12px;font:800 23px/1 var(--head);letter-spacing:-.03em}
+#rail{background:var(--panel);border-right:1px solid var(--line);color:var(--ink);display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+.brand{display:flex;align-items:center;gap:11px;height:56px;flex:none;padding:0 16px;margin:0 0 10px;border-bottom:1px solid var(--line)}
 .brand .orb{width:30px;height:30px;font-size:30px}
-#tabs{display:flex;flex-direction:column;padding:0 12px;gap:0;flex:0 1 auto;overflow-y:auto;max-height:56vh;min-height:120px;scrollbar-width:thin}
-#tabs button{border:1px solid transparent;position:relative;background:none;text-align:left;padding:5px 12px;flex:none;border-radius:11px;color:var(--muted);font-weight:550;font-size:14.5px;display:flex;align-items:center;gap:11px;transition:color .15s,background .15s}
-#tabs button svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bn{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.bn b{font:600 16px/1 var(--head);letter-spacing:-.02em}
+.bn small{font:400 11.5px/1 var(--sans);color:var(--muted)}
+.ver{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:var(--r1);padding:3px 6px;background:var(--card)}
+#tabs{display:flex;flex-direction:column;padding:0 10px;gap:0;flex:0 1 auto;overflow-y:auto;max-height:56vh;min-height:120px;scrollbar-width:thin}
+#tabs button{border:1px solid transparent;position:relative;background:none;text-align:left;padding:6px 10px;flex:none;border-radius:var(--r2);color:var(--muted);font-weight:500;font-size:14px;display:flex;align-items:center;gap:10px;transition:color .12s,background .12s}
+#tabs button svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #tabs button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
-#tabs button.on{color:var(--ink);background:var(--raise);border-color:var(--line)}
-#tabs button.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
-#tabs button.on svg{color:var(--accent2)}
-.navgrp{padding:10px 14px 3px;font:600 12px var(--sans);color:var(--muted);opacity:.8}
-.newchat{margin:12px 14px 4px;padding:10px 14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;display:flex;align-items:center;gap:9px;justify-content:center;transition:transform .12s}
-.newchat:hover{filter:brightness(1.06)}
-.newchat:active{transform:translateY(1px)}
+#tabs button.on{color:var(--ink);background:var(--raise);font-weight:600}
+.navgrp{padding:12px 12px 4px;font:500 12px var(--sans);color:var(--muted);opacity:.85}
+.newchat{margin:12px 12px 4px;padding:8px 12px;border:0;border-radius:var(--r2);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;justify-content:center;transition:opacity .12s}
+.newchat:hover{opacity:.88}
+.newchat:active{opacity:.78}
 #sessions{overflow:auto;flex:1;min-height:70px;padding:8px 10px 10px;margin-top:6px}
-.s{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 11px;border-radius:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:14px}
+.s{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:var(--r2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:13.5px}
 .s:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .s.on{background:var(--raise)}
-.s small{display:block;color:var(--muted);font-size:12px}
-.foot{padding:12px 16px 14px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.s small{display:block;color:var(--muted);font-size:11.5px}
+.foot{padding:12px 14px 14px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .foot #who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--mint)}
-#theme{border:0;background:var(--raise);width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
-#theme:hover{color:var(--ink)}
+#theme,#logout{border:0;background:none;width:30px;height:30px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+#theme:hover,#logout:hover{color:var(--ink);background:var(--raise)}
 
 /* ---------- main ---------- */
 main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+/* top bar: where you are, and what the agent is doing */
+#bar{display:flex;align-items:center;gap:16px;height:56px;flex:none;padding:0 24px;border-bottom:1px solid var(--line);background:var(--bg)}
+.crumb{display:flex;align-items:baseline;gap:9px;min-width:0;flex:1}
+.crumb b{font:600 15px/1.2 var(--head);letter-spacing:-.01em;white-space:nowrap}
+.crumb i{font-style:normal;color:var(--line2)}
+.crumb span{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chips{display:flex;align-items:center;gap:8px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);font-size:12.5px;color:var(--muted);white-space:nowrap;transition:border-color .12s,background .12s}
+.chip:hover{border-color:var(--line2);background:var(--panel)}
+.chip b{font-weight:500;color:var(--ink)}
+.chip .mono{font:500 12px var(--mono);color:var(--ink)}
+.chip .dot{width:7px;height:7px}
+.mini{display:block;width:44px;height:3px;border-radius:3px;background:var(--raise);overflow:hidden}
+.mini i{display:block;height:100%;background:var(--accent2);border-radius:3px}
+.mini.hot i{background:var(--warn)}
 #top{display:none;align-items:center;gap:8px;padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
-#top .ttl{flex:1;font:800 18px var(--head);letter-spacing:-.03em;display:flex;align-items:center;gap:9px}
-#top .ttl .orb{width:24px;height:24px;font-size:24px}
-.ib{border:0;background:none;width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+#top .ttl{flex:1;font:600 16px var(--head);letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+#top .ttl .orb{width:22px;height:22px;font-size:22px}
+.ib{border:0;background:none;width:40px;height:40px;border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
 .ib:hover{background:var(--raise)}
 #menu{display:none}
 .pane{display:none;flex:1;min-height:0}
@@ -100,20 +128,19 @@ main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relati
 .col{width:100%;max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 
 /* transcript */
-.m.user{align-self:flex-end;max-width:80%;margin-top:14px;background:var(--accent);color:var(--accent-ink);padding:11px 16px;border-radius:18px 18px 5px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:520}
+.m.user{align-self:flex-end;max-width:80%;margin-top:16px;background:var(--raise);color:var(--ink);padding:9px 14px;border-radius:var(--r3);white-space:pre-wrap;overflow-wrap:anywhere}
 .col>.m.user:first-child{margin-top:0}
-.titia{position:relative;padding-left:42px}
-.m.assistant::before{content:"T";position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:800 14px/1 var(--head)}
-.m.assistant{font:400 16px/1.68 var(--sans);max-width:44rem;overflow-wrap:anywhere}
+.titia{position:relative}
+.m.assistant{font:400 15px/1.7 var(--sans);max-width:44rem;overflow-wrap:anywhere}
 .m.assistant p{margin:0 0 .75em}.m.assistant p:last-child{margin:0}
 .m.assistant ul,.m.assistant ol{margin:.2em 0 .8em;padding-left:1.25em}
-.m.assistant li{margin:.15em 0}.m.assistant li::marker{color:var(--accent)}
-.m.assistant code{font:.85em var(--mono);background:var(--raise);border:1px solid var(--line);padding:.1em .4em;border-radius:7px}
-.trace.titia{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;width:fit-content;max-width:calc(100% - 42px);margin-left:42px;padding:5px 14px 5px 11px;font-size:13.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px}
-.trace.titia::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.m.assistant li{margin:.15em 0}.m.assistant li::marker{color:var(--muted)}
+.m.assistant code{font:.85em var(--mono);background:var(--raise);border:1px solid var(--line);padding:.08em .38em;border-radius:var(--r1)}
+.trace.titia{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;width:fit-content;max-width:100%;margin-left:0;padding:4px 10px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--r2)}
+.trace.titia::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none}
 .trace.err::before{background:var(--danger)}
 .trace.learned::before{background:var(--mint)}
-.trace .tn{font-weight:650;color:var(--ink)}
+.trace .tn{font-weight:500;color:var(--ink);font-family:var(--mono);font-size:12.5px}
 .trace.err .tn{color:var(--danger)}
 .trace.titia{padding-left:11px}
 .titia.trace{padding-left:11px}
@@ -121,93 +148,115 @@ main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relati
 .typing>i:nth-child(2){animation-delay:.15s}.typing>i:nth-child(3){animation-delay:.3s}
 @keyframes p{50%{opacity:.25;transform:translateY(-3px)}}
 
-/* welcome */
-.empty{padding:5vh 0 0;display:flex;flex-direction:column;align-items:center;text-align:center}
-.empty .bigorb{width:64px;height:64px;font-size:64px;margin-bottom:24px}
-.empty h1{margin:0 0 14px;font:800 clamp(34px,6vw,56px)/1.04 var(--head);letter-spacing:-.04em}
-.empty p{margin:0 0 30px;font-size:17px;color:var(--muted);max-width:33rem}
-.sugs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:640px;text-align:left}
-.sug{text-align:left;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:15px 16px;color:var(--ink);display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s}
-.sug:hover{border-color:var(--accent);transform:translateY(-2px)}
-.sug .ic{width:34px;height:34px;border-radius:10px;background:var(--raise);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
-.sug .ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sug b{font:700 15px var(--head);letter-spacing:-.01em}
-.sug span{font-size:13.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* home: the first screen of a new chat */
+#col:has(.empty){position:relative}
+.empty{position:relative;padding:5vh 0 0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;isolation:isolate}
+.empty::before{content:"";position:absolute;z-index:-1;left:-40px;right:-40px;top:-10px;height:340px;background-image:radial-gradient(color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 1.4px);background-size:18px 18px;-webkit-mask-image:radial-gradient(ellipse 70% 100% at 20% 0%,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse 70% 100% at 20% 0%,#000 25%,transparent 75%)}
+.empty .bigorb{width:48px;height:48px;font-size:48px;margin-bottom:26px;box-shadow:0 10px 28px -10px color-mix(in srgb,var(--ink) 55%,transparent)}
+.empty h1{margin:0 0 10px;font:600 clamp(32px,5vw,46px)/1.04 var(--head);letter-spacing:-.04em}
+.empty h1 em{font-style:normal;color:var(--muted)}
+.empty .lead{margin:0 0 26px;font-size:17px;line-height:1.5;color:var(--muted);max-width:33rem}
+.state{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 26px}
+.state .chip{height:28px}
+.connect{width:100%;margin:0 0 26px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r3);background:var(--card);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent)}
+.connect h2{display:flex;align-items:center;gap:9px;margin:0 0 4px;font:600 15px var(--head);letter-spacing:-.01em}
+.connect h2 .dot{background:var(--warn,#c47f12)}
+.connect p{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--muted);max-width:none}
+.provs{display:flex;flex-wrap:wrap;gap:8px}
+.prov{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--bg);color:var(--ink);font:500 13px var(--sans);transition:border-color .12s,background .12s}
+.prov:hover{border-color:var(--ink);background:var(--panel)}
+.prov i{font-style:normal;font:500 10.5px var(--mono);color:var(--accent2);border:1px solid color-mix(in srgb,var(--accent2) 35%,transparent);border-radius:4px;padding:1px 5px}
+.prov.more{border-style:dashed;color:var(--muted)}
+.tryhead{margin:0 0 10px;font:500 13px var(--sans);color:var(--muted)}
+.sugs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;text-align:left}
+.sug{position:relative;text-align:left;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:var(--r3);padding:16px 18px 16px;color:var(--ink);display:flex;flex-direction:column;gap:4px;transition:border-color .15s,transform .15s,box-shadow .15s}
+.sug:hover{border-color:var(--line2);box-shadow:0 8px 24px -14px color-mix(in srgb,var(--ink) 40%,transparent);transform:translateY(-1px)}
+.sug::after{content:"";position:absolute;top:16px;right:16px;width:14px;height:14px;opacity:0;transition:opacity .15s;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E") center/contain no-repeat;color:var(--muted)}
+.sug:hover::after{opacity:1}
+.sug .ic{width:34px;height:34px;border-radius:var(--r2);background:var(--raise);color:var(--ink);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.sug .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sug b{font:600 14px var(--sans)}
+.sug span{font-size:13.5px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* composer */
 form{padding:8px 24px calc(14px + env(safe-area-inset-bottom))}
-.box{max-width:740px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:8px 8px 8px 20px;transition:border-color .15s}
-.box:focus-within{border-color:var(--accent)}
-textarea{flex:1;resize:none;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:9px 0;max-height:160px;min-height:26px}
+.box{max-width:740px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line2);border-radius:var(--r2);padding:6px 6px 6px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .12s,box-shadow .12s}
+.box:focus-within{border-color:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 18%,transparent)}
+textarea{flex:1;resize:none;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:8px 0;max-height:160px;min-height:26px}
 textarea:focus-visible{outline:none}
 textarea::placeholder{color:var(--muted)}
-.send{border:0;background:var(--accent);color:var(--accent-ink);width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .12s}
-.send:hover{filter:brightness(1.06)}
-.send:active{transform:scale(.96)}
+.send{border:0;background:var(--accent);color:var(--accent-ink);width:36px;height:36px;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;flex:none;transition:opacity .12s}
+.send:hover{opacity:.85}
+.send:active{opacity:.7}
 .send:disabled{opacity:.35;cursor:default}
 
 /* ---------- what TiTia knows ---------- */
 #mind{width:316px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .mind-in{flex:1;overflow:auto;padding:24px 22px 12px}
-#mind h2{margin:0 0 3px;font:800 19px/1.2 var(--head);letter-spacing:-.03em}
+#mind h2{margin:0 0 3px;font:600 17px/1.2 var(--head);letter-spacing:-.02em}
 #mind .lead{margin:0 0 22px;color:var(--muted);font-size:13.5px}
 .mg{margin-bottom:24px}
 .mh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.mh h3{margin:0;font:700 14.5px var(--head);letter-spacing:-.01em}
+.mh h3{margin:0;font:600 14px var(--sans)}
 .cap{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.meter{height:4px;background:var(--raise);border-radius:4px;margin:8px 0 10px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .5s}
+.meter{height:3px;background:var(--raise);border-radius:3px;margin:8px 0 10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent2);border-radius:3px;transition:width .5s}
 .mg ul{list-style:none;margin:0;padding:0}
 .mg li{padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
 .mg li:first-child{border-top:0}
 .mg .none{color:var(--muted);font-size:13.5px}
-.mg .none code{font:12.5px var(--mono);background:var(--raise);padding:1px 6px;border-radius:6px}
-.sk b{display:block;font-weight:650}
+.mg .none code{font:12.5px var(--mono);background:var(--raise);padding:1px 6px;border-radius:var(--r1)}
+.sk b{display:block;font-weight:600}
 .sk span{color:var(--muted);font-size:13px}
 .mfoot{padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:18px}
-.lnk{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;font-weight:600;font-size:14px}
-.lnk:hover{color:var(--accent)}
+.lnk{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-decoration-thickness:1px;text-underline-offset:4px;font-weight:500;font-size:13.5px}
+.lnk:hover{color:var(--accent2);text-decoration-color:var(--accent2)}
 .lnk.del{color:var(--danger)}
 
 /* ---------- other pages ---------- */
 .page{flex:1;overflow:auto;padding:34px 34px 60px}
 .page>.in{max-width:760px;margin:0 auto}
-.page h1{margin:0 0 8px;font:800 clamp(30px,4.5vw,42px)/1.05 var(--head);letter-spacing:-.04em}
-.page .sub{margin:0 0 30px;color:var(--muted);font-size:16px;max-width:36rem}
-.entry{padding:20px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:20px}
-.entry h3{margin:0;font:700 18px var(--head);letter-spacing:-.02em;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.entry h3 small{font:500 13px var(--sans);color:var(--muted);letter-spacing:0}
+.page h1{margin:0 0 6px;font:600 clamp(26px,3.6vw,32px)/1.1 var(--head);letter-spacing:-.03em}
+.page .sub{margin:0 0 28px;color:var(--muted);font-size:15px;max-width:38rem}
+.entry{padding:18px 20px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r3)}
+.entry h3{margin:0;font:600 16px var(--sans);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.entry h3 small{font:400 13px var(--sans);color:var(--muted);letter-spacing:0}
 .entry p{margin:4px 0 12px;color:var(--muted)}
-.entry textarea{width:100%;min-height:128px;border:1px solid var(--line);border-radius:14px;background:var(--field);padding:12px 14px;font:13.5px/1.55 var(--mono);color:var(--ink)}
-.entry textarea:focus{border-color:var(--accent)}
+.entry textarea{width:100%;min-height:128px;border:1px solid var(--line);border-radius:var(--r2);background:var(--field);padding:12px 14px;font:13px/1.55 var(--mono);color:var(--ink)}
+.entry textarea:focus{border-color:var(--accent2);outline:none}
 .row{display:flex;align-items:center;gap:16px;margin-top:10px}.row .sp{flex:1}
 .cnt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.cnt.over{color:var(--danger);font-weight:600}
-.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:11px;padding:9px 20px;font-weight:700}
-.btn:hover{filter:brightness(1.1)}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:var(--r2);padding:8px 16px;font-weight:600;font-size:14px;transition:opacity .12s}
+.btn:hover{opacity:.86}
 .btn.wide{width:100%;padding:13px}
-pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px;font:13.5px/1.6 var(--mono);overflow:auto;margin:12px 0 0}
-.page h2{font:700 20px var(--head);letter-spacing:-.02em;margin:0 0 10px}
-.code{background:#0a0b12;color:#e9eafb;border:0}
+pre{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:14px;font:13px/1.6 var(--mono);overflow:auto;margin:12px 0 0}
+.page h2{font:600 18px var(--head);letter-spacing:-.02em;margin:0 0 10px}
+.code{background:#0d1014;color:#e6e9ee;border:1px solid rgba(255,255,255,.08)}
 
 #login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;z-index:20}
-#login .in{max-width:400px;width:100%;background:var(--card);border:1px solid var(--line2);border-radius:22px;padding:34px 30px;text-align:center}
-#login .orb{width:56px;height:56px;font-size:56px;margin:0 auto 18px}
-#login h1{margin:0 0 10px;font:800 30px/1.05 var(--head);letter-spacing:-.04em}
+#login .in{max-width:400px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r3);padding:32px 28px;text-align:center;box-shadow:var(--shadow)}
+#login .orb{width:44px;height:44px;font-size:44px;margin:0 auto 18px}
+#login h1{margin:0 0 8px;font:600 24px/1.1 var(--head);letter-spacing:-.03em}
 #login p{margin:0 0 20px;color:var(--muted)}
-#login input{width:100%;margin:0 0 8px;padding:13px 15px;border:1px solid var(--line2);border-radius:14px;background:var(--field);color:var(--ink);font:inherit}
-#login input:focus{border-color:var(--accent);outline:none}
+#login input{width:100%;margin:0 0 8px;padding:11px 13px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--field);color:var(--ink);font:inherit}
+#login .lnk{margin:14px 0 0;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#login .lnk:hover{color:var(--ink)}
+#login .err{min-height:18px;margin:2px 0 10px;font-size:13px;color:var(--bad,#b3261e);text-align:left}
+#login input:focus{border-color:var(--accent2);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 18%,transparent)}
 .err{color:var(--danger);font-size:13.5px;min-height:22px}
 #scrim{display:none}
 
 /* ---------- smaller screens ---------- */
 @media (max-width:1180px){
   #top{display:flex}
+  #bar{display:none}
   #mind{position:fixed;inset:0 0 0 auto;width:min(380px,92vw);z-index:6;transform:translateX(110%);transition:transform .22s ease;background:var(--card)}
   body.mind #mind{transform:none}
   body.mind #scrim,body.open #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5}
   body:not([data-tab=chat]) #mindbtn{display:none}
 }
 @media (max-width:820px){
+  .brand{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}
   #app{grid-template-columns:1fr;padding:0;gap:0}
   #rail{position:fixed;inset:0 auto 0 0;width:min(86%,320px);z-index:6;transform:translateX(-104%);transition:transform .22s ease;background:var(--card)}
   body.open #rail{transform:none}
@@ -216,9 +265,14 @@ pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);bo
   form{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
   .m.user{max-width:88%}
   .empty{padding-top:1vh}
-  .empty .bigorb{width:52px;height:52px;font-size:52px;margin-bottom:16px}
+  .empty{padding-top:4vh}
+  .empty{padding-top:4vh}
+  .empty .bigorb{width:40px;height:40px;font-size:40px;margin-bottom:18px}
+  .empty .lead{font-size:15.5px}
+  .connect{padding:14px 15px}
+  .sug::after{display:none}
   .sugs{grid-template-columns:1fr}
-  .sug{flex-direction:row;align-items:center;gap:12px;padding:12px 14px}
+  .sug{flex-direction:row;align-items:center;gap:12px;padding:11px 14px}
   .sug .ic{margin:0;flex:none}
   .sug span{display:none}
   .page{padding:24px 16px 50px}
@@ -227,19 +281,24 @@ pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);bo
 </style>
 </head>
 <body data-tab="chat">
-<div id="login"><div class="in">
+<div id="login"><form class="in" id="lf" autocomplete="on">
   <div class="orb"></div>
-  <h1>Connect to TiTia</h1>
-  <p>Paste the API key printed in the terminal when the server started.</p>
-  <input id="key" type="password" placeholder="API key" autocomplete="off" aria-label="API key">
+  <h1>Sign in to TiTia</h1>
+  <p id="loginlead">Use the user name and password shown when TiTia was installed.</p>
+  <div id="pwbox">
+    <input id="user" name="username" type="text" value="admin" placeholder="User name" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="User name">
+    <input id="pass" name="password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+  </div>
+  <div id="keybox" style="display:none"><input id="key" type="password" placeholder="API key" autocomplete="off" aria-label="API key"></div>
   <div class="err" id="loginerr"></div>
-  <button class="btn wide" id="connect">Connect</button>
-</div></div>
+  <button class="btn wide" id="connect" type="submit">Sign in</button>
+  <button class="lnk" id="swmode" type="button">Use an API key instead</button>
+</form></div>
 
 <div id="scrim"></div>
 <div id="app">
   <aside id="rail">
-    <div class="brand"><span class="orb"></span>TiTia</div>
+    <div class="brand"><span class="orb"></span><span class="bn"><b>TiTia</b><small>AI Agent</small></span><span class="ver" id="ver" hidden></span></div>
     <nav id="tabs" aria-label="Sections">
       <button data-t="chat" class="on"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></button>
       <button data-t="memory"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg><span>Memory</span></button>
@@ -267,7 +326,7 @@ pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);bo
     <button class="newchat" id="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg>New chat</button>
     <input id="sq" type="search" placeholder="Search chats" aria-label="Search chats">
     <div id="sessions"></div>
-    <div class="foot"><span class="dot" id="dot"></span><span id="who">connecting...</span><button id="theme" aria-label="Switch light or dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
+    <div class="foot"><span class="dot" id="dot"></span><span id="who">connecting...</span><button id="logout" aria-label="Sign out" title="Sign out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button><button id="theme" aria-label="Switch light or dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
   </aside>
 
   <main>
@@ -276,6 +335,11 @@ pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);bo
       <span class="ttl"><span class="orb"></span>TiTia</span>
       <button class="ib" id="mindbtn" aria-label="What TiTia knows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg></button>
     </header>
+
+    <div id="bar">
+      <div class="crumb"><b id="crumbT">Chat</b><i id="crumbSep" hidden>/</i><span id="crumbS"></span></div>
+      <div class="chips" id="chips"></div>
+    </div>
 
     <section class="pane on" id="p-chat">
       <div class="conv">
@@ -334,7 +398,7 @@ pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);bo
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let KEY = ''; try{ KEY = localStorage.getItem('titia_key') || localStorage.getItem('mira_key') || ''; if(KEY) localStorage.setItem('titia_key', KEY); }catch(e){}   // mira_key: kept from before the rename
-let SID = null, busy = false;
+let SID = null, busy = false, CHAT_TITLE = '';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function md(src){
@@ -353,18 +417,40 @@ function md(src){
 
 async function api(path, opts = {}){
   const r = await fetch(path, {...opts, headers: {'Authorization':'Bearer '+KEY, 'Content-Type':'application/json', ...(opts.headers||{})}});
-  if(r.status === 401){ showLogin('That key was not accepted. Check it and try again.'); throw new Error('401'); }
+  if(r.status === 401){ showLogin('Please sign in.'); throw new Error('401'); }
   if(!r.ok){ let t=''; try{ t=(await r.json()).error }catch(e){} throw new Error(t || r.statusText); }
   return r.json();
 }
+$('#logout').onclick = signOut;
 $('#theme').onclick = () => { const r = document.documentElement, t = r.dataset.theme==='light' ? 'dark' : 'light'; r.dataset.theme = t; try{ localStorage.setItem('titia_theme', t); }catch(e){} $('meta[name=theme-color]').content = t==='light' ? '#f3f1ea' : '#0f1311'; };
-function showLogin(msg){ $('#login').style.display='flex'; $('#loginerr').textContent = msg||''; $('#key').focus(); }
-$('#connect').onclick = () => { KEY = $('#key').value.trim(); localStorage.setItem('titia_key', KEY); $('#login').style.display='none'; init(); };
-$('#key').addEventListener('keydown', e => { if(e.key==='Enter') $('#connect').click(); });
+let LOGIN_MODE = 'pw';
+function loginMode(m){
+  LOGIN_MODE = m;
+  $('#pwbox').style.display = m==='pw' ? '' : 'none'; $('#keybox').style.display = m==='key' ? '' : 'none';
+  $('#swmode').textContent = m==='pw' ? 'Use an API key instead' : 'Use user name and password instead';
+  $('#loginlead').textContent = m==='pw' ? 'Use the user name and password shown when TiTia was installed.' : 'Paste the API key. On the server, run: sudo titia key';
+  $('#loginerr').textContent = '';
+}
+function showLogin(msg){ $('#login').style.display='flex'; $('#loginerr').textContent = msg||''; (LOGIN_MODE==='pw' ? $('#pass') : $('#key')).focus(); }
+$('#swmode').onclick = () => { loginMode(LOGIN_MODE==='pw' ? 'key' : 'pw'); (LOGIN_MODE==='pw' ? $('#pass') : $('#key')).focus(); };
+$('#lf').onsubmit = async e => {
+  e.preventDefault(); const btn = $('#connect'); $('#loginerr').textContent = '';
+  if(LOGIN_MODE==='key'){ KEY = $('#key').value.trim(); try{ localStorage.setItem('titia_key', KEY); }catch(e){} $('#login').style.display='none'; init(); return; }
+  btn.disabled = true;
+  try{
+    const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username: $('#user').value.trim(), password: $('#pass').value})});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok){ $('#loginerr').textContent = d.error || 'Sign in failed.'; $('#pass').select(); return; }
+    KEY = d.token; try{ localStorage.setItem('titia_key', KEY); }catch(e){}
+    $('#pass').value = ''; $('#login').style.display = 'none'; init();
+  }catch(err){ $('#loginerr').textContent = 'Cannot reach the server.'; }
+  finally{ btn.disabled = false; }
+};
+async function signOut(){ try{ await fetch('/api/logout', {method:'POST', headers:{'Authorization':'Bearer '+KEY}}); }catch(e){} KEY=''; try{ localStorage.removeItem('titia_key'); localStorage.removeItem('mira_key'); }catch(e){} location.reload(); }
 
 // ---------- navigation ----------
 function tab(t){
-  document.body.dataset.tab = t;
+  document.body.dataset.tab = t; setCrumb(t);
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t===t));
   $$('.pane').forEach(p => p.classList.toggle('on', p.id==='p-'+t));
   if(t==='memory') loadMemory(); if(t==='chat') loadMind();
@@ -387,9 +473,26 @@ const SUGS = [
   {i:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5', t:'Check what I know', x:'What do you remember about me?'},
   {i:'M6 4l14 8-14 8z', t:'Run a saved routine', x:'Do the weekly report'}];
 function greet(){ const h = new Date().getHours(); return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+const HOME_PROVS = [['openrouter','OpenRouter','free'],['gemini','Google Gemini','free'],['nvidia','NVIDIA NIM','free'],['anthropic','Claude',''],['openai','OpenAI',''],['groq','Groq','free']];
 function welcome(){
-  $('#col').innerHTML = '<div class="empty"><div class="orb bigorb"></div><h1>'+greet()+'.</h1><p>Tell me once and I\u2019ll remember. TiTia keeps short notes about you, saves routines you show it, and can search your old chats.</p><div class="sugs" id="sugs"></div></div>';
+  $('#col').innerHTML = '<div class="empty"><div class="orb bigorb"></div><h1>'+greet()+'.</h1><p class="lead">Tell me once and I\u2019ll remember. TiTia keeps short notes about you, saves routines you show it, and can search your old chats.</p><div id="home-state"></div><div class="tryhead">Try one of these</div><div class="sugs" id="sugs"></div></div>';
   SUGS.forEach(s => { const b = document.createElement('button'); b.className='sug'; b.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24"><path d="'+s.i+'"/></svg></div><b>'+esc(s.t)+'</b><span>'+esc(s.x)+'</span>'; b.onclick = () => send(s.x); $('#sugs').appendChild(b); });
+  homeState();
+}
+async function homeState(){
+  let st; try{ st = await api('/v1/status'); }catch(e){ return; }
+  const box = $('#home-state'); if(!box) return;
+  if(st.demo){
+    const c = document.createElement('div'); c.className = 'connect';
+    c.innerHTML = '<h2><span class="dot"></span>Connect an AI model</h2><p>TiTia is answering with a built-in demo for now. Add a model with your own API key and it starts working for real. Several have a free option.</p><div class="provs"></div>';
+    HOME_PROVS.forEach(([id, name, tag]) => { const b = document.createElement('button'); b.className = 'prov'; b.innerHTML = esc(name)+(tag ? '<i>free</i>' : ''); b.onclick = () => { window.PRESET_PROVIDER = id; tab('models'); }; c.querySelector('.provs').appendChild(b); });
+    const m = document.createElement('button'); m.className = 'prov more'; m.textContent = 'More providers\u2026'; m.onclick = () => tab('models'); c.querySelector('.provs').appendChild(m);
+    box.appendChild(c);
+  }else{
+    const row = document.createElement('div'); row.className = 'state';
+    row.innerHTML = '<button class="chip" title="Change the model"><span class="dot ok"></span><span class="mono">'+esc(st.model||st.provider||'')+'</span></button>';
+    row.firstChild.onclick = () => tab('models'); box.appendChild(row);
+  }
 }
 function clearEmpty(){ const e = $('.empty'); if(e) e.remove(); }
 function addMsg(role, text){
@@ -421,7 +524,7 @@ async function send(text){
   holder = typing(); ABORT = new AbortController();
   try{
     const r = await fetch('/v1/chat', {method:'POST', signal:ABORT.signal, headers:{'Authorization':'Bearer '+KEY,'Content-Type':'application/json'}, body: JSON.stringify({message:text, session_id:SID})});
-    if(r.status===401){ showLogin('That key was not accepted. Check it and try again.'); throw new Error('401'); }
+    if(r.status===401){ showLogin('Please sign in.'); throw new Error('401'); }
     if(!r.ok) throw new Error((await r.json()).error || r.statusText);
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf='';
     for(;;){
@@ -501,18 +604,19 @@ function grow(){ const t = $('#in'); t.style.height='auto'; t.style.height = Mat
 $('#in').addEventListener('input', grow);
 $('#in').addEventListener('keydown', e => { if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); $('#f').requestSubmit(); } });
 $('#f').onsubmit = e => { e.preventDefault(); if(busy){ stopChat(); return; } send($('#in').value); };
-$('#new').onclick = () => { SID = null; welcome(); loadSessions(); tab('chat'); $('#in').focus(); };
+$('#new').onclick = () => { SID = null; CHAT_TITLE = ''; welcome(); loadSessions(); tab('chat'); $('#in').focus(); };
 
 let SQ = '';
 async function loadSessions(){
   let list;
   if(SQ.length > 1){ const {matches} = await api('/v1/sessions/search?q='+encodeURIComponent(SQ)); const seen = new Set(); list = matches.filter(m => !seen.has(m.session_id) && seen.add(m.session_id)).map(m => ({id:m.session_id, title:m.title, platform:'match', updated:m.ts, snip:m.snip})); }
   else list = (await api('/v1/sessions')).sessions;
+  if(SID){ const cur = list.find(x => x.id===SID); if(cur && cur.title!==CHAT_TITLE){ CHAT_TITLE = cur.title; setCrumb(); } }
   const box = $('#sessions'); box.innerHTML = '';
   if(!list.length) box.append(el('div', {class:'s', style:'color:var(--rail-slate)'}, SQ ? 'No chat mentions that.' : 'No chats yet.'));
   list.forEach(s => {
     const b = el('button', {class:'s'+(s.id===SID?' on':''), on:{click:async()=>{
-      SID = s.id; const d = await api('/v1/sessions/'+s.id); $('#col').innerHTML='';
+      SID = s.id; CHAT_TITLE = s.title; const d = await api('/v1/sessions/'+s.id); $('#col').innerHTML='';
       d.messages.forEach(m => m.role==='tool' ? addChip(m.name, m.content) : m.goal ? addChip('Goal', 'kept working toward the goal') : addMsg(m.role, m.content));
       tab('chat'); loadSessions(); }}}, s.title, el('small', {}, s.snip ? s.snip.replace(/\*\*/g,'') : s.platform+' \u00b7 '+new Date(s.updated*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));
     const acts = el('div', {class:'sessact'},
@@ -561,11 +665,37 @@ async function loadMemory(){
   }
 }
 
+const CRUMB = {chat:'Chat'};
+function setCrumb(t){
+  t = t || document.body.dataset.tab;
+  const b = $('#tabs button[data-t="'+t+'"] span');
+  $('#crumbT').textContent = b ? b.textContent : (CRUMB[t]||t);
+  const sub = (t==='chat') ? (SID && CHAT_TITLE ? CHAT_TITLE : (SID ? '' : 'New chat')) : '';
+  $('#crumbS').textContent = sub; $('#crumbSep').hidden = !sub;
+}
+async function refreshBar(st){
+  try{
+    st = st || await api('/v1/status');
+    const chips = [];
+    chips.push(el('button', {class:'chip', 'data-go':'models', title:'Models'}, el('span', {class:'dot'+(st.ready && !st.demo?' ok':'')}), st.demo ? el('b', {}, 'Demo mode') : el('span', {class:'mono'}, st.model||st.provider||'no model')));
+    try{
+      const g = await api('/api/governance'), b = g.budget || {};
+      if(b.cap){ chips.push(el('button', {class:'chip', 'data-go':'govern', title:'Monthly token budget'}, el('span', {class:'mini'+(b.pct>=80?' hot':'')}, el('i', {style:'width:'+Math.min(100,b.pct)+'%'})), el('span', {}, b.pct+'% of budget'))); }
+    }catch(e){}
+    try{
+      const c = await api('/api/channels'), on = ['telegram','whatsapp'].filter(k => c[k] && c[k].running);
+      if(on.length){ chips.push(el('button', {class:'chip', 'data-go':'channels', title:'Channels'}, el('span', {class:'dot ok'}), el('span', {}, on.map(k => k[0].toUpperCase()+k.slice(1)).join(', ')))); }
+    }catch(e){}
+    const box = $('#chips'); box.innerHTML = ''; chips.forEach(c => { c.onclick = () => tab(c.dataset.go); box.append(c); });
+  }catch(e){}
+}
 async function init(){
   if(!KEY){ showLogin(); return; }
   try{
     const s = await api('/v1/status');
-    $('#dot').className = 'dot'+(s.ready?' ok':''); $('#who').textContent = s.demo ? 'Demo mode, no AI model' : (s.model||s.provider);
+    $('#dot').className = 'dot'+(s.ready?' ok':''); $('#who').textContent = 'Connected';
+    if(s.version){ $('#ver').textContent = 'v'+s.version; $('#ver').hidden = false; }
+    refreshBar(s); setInterval(() => refreshBar(), 45000);
     if(!$('#col').children.length) welcome();
     loadSessions(); loadMind();
   }catch(e){ if(e.message!=='401'){ $('#who').textContent = 'Cannot reach the server'; } }

@@ -3,7 +3,7 @@ import sys
 import threading
 
 from . import background, config, hooks, mcp, scheduler
-from .api import server
+from .api import accounts, server
 from .gateway import manager
 from .memory import files
 from .models import router
@@ -28,7 +28,13 @@ def main():
     if config.AUTH_OFF:
         print("WARNING  : AGENT_AUTH=off. Use only on your own computer.", file=sys.stderr)
     else:
-        print(f"API key  : {server.App.key}   (paste it on the login screen)", file=sys.stderr)
+        # Started by hand in a terminal: make the admin account now and show it once. (The installer does this for a service.)
+        made = accounts.ensure() if sys.stderr.isatty() else None
+        if made:
+            print(f"Sign in  : user  {made[0]}   password  {made[1]}   (shown once; `titia password` makes a new one)", file=sys.stderr)
+        elif accounts.exists():
+            print(f"Sign in  : user  {accounts.username()}   (password: run `titia password` to get a new one)", file=sys.stderr)
+        print(f"API key  : {server.App.key}   (also works on the login screen)", file=sys.stderr)
     print("Channels :", ", ".join(k for k, v in manager.status().items() if k in ("telegram", "whatsapp") and v["running"]) or "none on", "\n", file=sys.stderr)
     try:
         httpd.serve_forever()

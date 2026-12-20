@@ -54,6 +54,65 @@ class Cli(Base):
             rc = titia.main(list(argv))
         return rc, out.getvalue(), err.getvalue()
 
+    # ---- web login password
+    def test_password_makes_a_new_one_and_init_only_when_missing(self):
+        from app import config
+        from app.api import accounts
+        for f in ("admin.json", "sessions.json"):
+            (config.DATA_DIR / f).unlink(missing_ok=True)
+        rc, out, err = self.run_cli("password", "init")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("User name: admin", out)
+        pw1 = out.split("Password : ")[1].split()[0]
+        self.assertTrue(accounts.verify_current(pw1))
+        rc, out, _ = self.run_cli("password", "init")                  # the installer calls this on every re-run
+        self.assertEqual((rc, out.strip()), (0, "EXISTS"))
+        self.assertTrue(accounts.verify_current(pw1))                  # unchanged
+        rc, out, err = self.run_cli("password")
+        pw2 = out.split("Password : ")[1].split()[0]
+        self.assertNotEqual(pw1, pw2)
+        self.assertFalse(accounts.verify_current(pw1))
+        self.assertTrue(accounts.verify_current(pw2))
+        self.assertIn("shown once", err)
+
+    def test_password_set_and_user_option(self):
+        from app.api import accounts
+        rc, out, err = self.run_cli("password", "set", "--user", "alice", secrets=["a-long-secret-1", "a-long-secret-1"])
+        self.assertEqual(rc, 0, err)
+        self.assertIn("alice", out)
+        self.assertNotIn("a-long-secret-1", out + err)                  # never echoed
+        self.assertEqual(accounts.username(), "alice")
+        self.assertTrue(accounts.verify_current("a-long-secret-1"))
+        rc, _, err = self.run_cli("password", "set", secrets=["another-secret-1", "different-secret-2"])
+        self.assertEqual(rc, 1)
+        self.assertIn("differ", err)
+        self.assertTrue(accounts.verify_current("a-long-secret-1"))     # nothing changed
+        rc, _, err = self.run_cli("password", "set", secrets=["short", "short"])
+        self.assertEqual(rc, 1)
+        self.assertIn("10 characters", err)
+        rc, _, err = self.run_cli("password", "set", interactive=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("terminal", err)
+        rc, _, err = self.run_cli("password", "--user")
+        self.assertEqual(rc, 1)
+        rc, _, err = self.run_cli("password", "bogus")
+        self.assertEqual(rc, 1)
+
+    def test_url_shows_address_and_user(self):
+        from app.api import accounts
+        accounts.set_password("a-long-secret-1", "admin")
+        with mock.patch.dict(os.environ, {"TITIA_PUBLIC_URL": "http://203.0.113.7:8765"}):
+            rc, out, err = self.run_cli("url")
+        self.assertEqual(rc, 0)
+        self.assertIn("http://203.0.113.7:8765", out)
+        self.assertIn("User name: admin", out)
+        self.assertIn("plain http", err)
+        self.assertIn("titia password", err)
+        with mock.patch.dict(os.environ, {"TITIA_PUBLIC_URL": "https://titia.example.com"}):
+            rc, out, err = self.run_cli("url")
+        self.assertIn("https://titia.example.com", out)
+        self.assertNotIn("plain http", err)
+
     # ---- asking and chatting
     def test_ask_prints_the_answer_and_a_pipe_is_added_to_the_question(self):
         rc, out, err = self.run_cli("ask", "hello", "there")

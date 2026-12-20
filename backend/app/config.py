@@ -29,6 +29,8 @@ DATA_DIR = pathlib.Path(env("DATA_DIR") or (ROOT / "data")).resolve()
 WEB_DIR = ROOT / "web"
 HOST = env("HOST", "127.0.0.1")
 PORT = int(env("PORT", "8765"))
+# Behind Caddy or nginx on this same machine: read the visitor's real address from X-Forwarded-For (only trusted from 127.0.0.1)
+TRUST_PROXY = env("TRUST_PROXY", "").lower() in ("1", "true", "yes", "on")
 
 def _version():
     try:

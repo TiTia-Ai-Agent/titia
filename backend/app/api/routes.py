@@ -19,7 +19,7 @@ from ..memory import files, sessions
 from ..models import catalog, connections, discover, usage
 from ..models.client import estimate_tokens
 from ..skills import loader
-from . import auth, state
+from . import accounts, auth, state
 
 OWNER = config.OWNER
 ROUTES = []
@@ -578,6 +578,57 @@ def conns_test(h, p, q):
     if not model:
         raise ValueError("choose a model to test")
     h.send_json(200, discover.test(p["id"], model))
+
+
+# ====================================================================== sign in with user name + password
+def login(h):
+    """POST /api/login {username, password} -> {token}. The only API route that needs no key."""
+    b = h.body()
+    try:
+        token, exp = accounts.login(str(b.get("username", "")), str(b.get("password", "")), h.client_ip())
+    except PermissionError as e:
+        governance.log("login_blocked", actor="visitor", ip=h.client_ip())
+        return h.err(429, str(e))
+    except ValueError as e:
+        governance.log("login_failed", actor="visitor", ip=h.client_ip())
+        return h.err(401, str(e))
+    governance.log("login", actor="owner", ip=h.client_ip())
+    h.send_json(200, {"token": token, "expires": exp, "username": accounts.username()})
+
+
+@route("POST", "/api/logout")
+def logout(h, p, q):
+    accounts.logout(h.token())
+    h.send_json(200, {"ok": True})
+
+
+@route("GET", "/api/account")
+def account_get(h, p, q):
+    h.send_json(200, {"username": accounts.username(), "has_password": accounts.exists()})
+
+
+@route("POST", "/api/account/password")
+def account_password(h, p, q):
+    b = h.body()
+    if accounts.exists() and not accounts.verify_current(str(b.get("current", ""))):
+        raise ValueError("the current password is wrong")
+    user = accounts.set_password(str(b.get("new", "")), str(b.get("username", "")).strip() or None)
+    h.send_json(200, {"ok": True, "username": user, "note": "Every browser was signed out. Sign in again with the new password."})
+
+
+@route("POST", "/api/account/reset")
+def account_reset(h, p, q):
+    """For `sudo titia password`: a new random password. Needs the master key, not a browser session."""
+    if not hmac.compare_digest(h.token(), config.api_key()):
+        return h.err(403, "run this on the server with: sudo titia password")
+    b = h.body()
+    name = str(b.get("username", "")).strip() or None
+    chosen = str(b.get("password", ""))
+    if chosen:                                   # `titia password set`: the owner typed one
+        h.send_json(200, {"username": accounts.set_password(chosen, name)})
+    else:
+        user, pw = accounts.reset(name)
+        h.send_json(200, {"username": user, "password": pw})
 
 
 # ====================================================================== API keys

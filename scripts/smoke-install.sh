@@ -14,7 +14,7 @@ fail() { printf '  FAIL  %s\n' "$*"; exit 1; }
 # expect "description" "text that must appear" command...   (output captured whole, exit code ignored)
 expect() { local what="$1" want="$2"; shift 2; local out; out="$("$@" 2>&1 </dev/null || true)"; case "$out" in *"$want"*) ok "$what" ;; *) printf '%s\n' "$out" | head -20; fail "$what (wanted: $want)" ;; esac; }
 
-export TITIA_ALLOW_NONROOT=1 TITIA_SKIP_APT=1 TITIA_SKIP_SYSTEMD=1 TITIA_SKIP_USER=1
+export TITIA_SKIP_NET=1 TITIA_SKIP_FIREWALL=1 TITIA_ALLOW_NONROOT=1 TITIA_SKIP_APT=1 TITIA_SKIP_SYSTEMD=1 TITIA_SKIP_USER=1
 export TITIA_SRC="$HERE" TITIA_PREFIX="$T/opt" TITIA_DATA="$T/data" TITIA_ETC="$T/etc" TITIA_BIN="$T/bin" TITIA_PORT="$PORT"
 
 bash -n "$HERE/install.sh" && ok "install.sh has valid syntax"

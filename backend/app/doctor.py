@@ -40,6 +40,13 @@ def run():
         out.append(_c("data", OK, "Data folder is writable", str(config.DATA_DIR)))
     except OSError as e:
         out.append(_c("data", FAIL, "Cannot write to the data folder", str(e), "Fix the folder's permissions."))
+    from .api import accounts
+    out.append(_c("account", OK if accounts.exists() else WARN,
+                  f"Web sign-in is set up (user: {accounts.username()})" if accounts.exists() else "No web password yet",
+                  "" if accounts.exists() else "You can still sign in with the API key.", "" if accounts.exists() else "On the server run: sudo titia password"))
+    if config.HOST not in ("127.0.0.1", "localhost", "::1") and not config.TRUST_PROXY:
+        out.append(_c("plainhttp", WARN, f"Open to the internet on port {config.PORT} without HTTPS",
+                      "Your password and chats travel unencrypted on this address.", "Run: sudo titia https your.domain.com (it also closes this plain port)."))
     free = shutil.disk_usage(config.DATA_DIR if config.DATA_DIR.exists() else ".").free
     out.append(_c("disk", OK if free > 1024 ** 3 else (WARN if free > 200 * 1024 ** 2 else FAIL), f"{free / 1024 ** 3:.1f} GB free disk",
                   "", "" if free > 1024 ** 3 else "Free some space. Chats, backups and checkpoints grow over time."))

@@ -6,17 +6,23 @@
 # Other uses (after install, the same things are available as `titia update`, `titia https ...`, `titia uninstall`):
 #   sudo bash install.sh                     install
 #   sudo bash install.sh update              fetch the newest version; rolls back if the new one does not start
-#   sudo bash install.sh https my.domain.com put it behind HTTPS (installs Caddy)
+#   sudo bash install.sh public on|off       open the web app on this server's port (on) or only on the server itself (off)
+#   sudo bash install.sh https my.domain.com put it behind HTTPS (installs Caddy; also closes the plain port)
 #   sudo bash install.sh uninstall [--purge] remove it; --purge also deletes your data
 #
 # What it does:  installs python3 from apt, creates a "titia" user with no sudo rights, puts the code in /opt/titia,
-# your data in /var/lib/titia, a systemd service named "titia" that listens on 127.0.0.1 only, and a `titia` command.
-# What it never does:  open a firewall port, expose the app to the internet, or send anything anywhere.
+# your data in /var/lib/titia, a systemd service named "titia" on port 8765, a `titia` command, and an admin login
+# (user name + a random password, printed once at the end).
+# By default the web app is open on http://YOUR-SERVER:8765 so you can reach it at once. That is plain http: put HTTPS in front
+# with `titia https your.domain.com` (it closes the plain port), or install with TITIA_LOCAL_ONLY=1 to keep it on the server only.
+# If ufw is active it opens the port for you. It never sends anything anywhere.
 #
 # Settings (environment variables, all optional):
 #   TITIA_REPO=owner/name   GitHub repository to download           TITIA_REF=main     branch or tag
 #   TITIA_TARBALL=URL|FILE  use this .tar.gz instead of GitHub       TITIA_SRC=DIR      copy from a local folder
-#   TITIA_PORT=8765         port on 127.0.0.1
+#   TITIA_PORT=8765         port of the web app
+#   TITIA_LOCAL_ONLY=1      listen on 127.0.0.1 only (reach it by ssh tunnel or `titia https`)
+#   TITIA_PUBLIC_HOST=NAME  the name or IP to show in the address (default: this server's public IP)
 #   TITIA_PREFIX=/opt/titia TITIA_DATA=/var/lib/titia TITIA_ETC=/etc/titia TITIA_BIN=/usr/local/bin
 #   TITIA_SKIP_APT=1  TITIA_SKIP_SYSTEMD=1  TITIA_SKIP_USER=1  TITIA_ALLOW_NONROOT=1   (for testing and unusual machines)
 set -euo pipefail
@@ -144,11 +150,16 @@ make_user_and_dirs() {
   chmod 750 "$DATA"
   if [ "${TITIA_SKIP_USER:-}" != 1 ]; then chown -R "$SVC_USER":"$SVC_USER" "$DATA"; fi
   if [ ! -f "$ETC/titia.env" ]; then
+    local BIND=0.0.0.0
+    local PUB=""
+    [ "${TITIA_LOCAL_ONLY:-}" = 1 ] && BIND=127.0.0.1
+    [ "$BIND" = 0.0.0.0 ] && PUB="$(public_url "$PORT")"
     cat > "$ETC/titia.env" <<EOF
 # TiTia settings. Edit, then:  sudo systemctl restart titia
-HOST=127.0.0.1
+HOST=$BIND
 PORT=$PORT
 DATA_DIR=$DATA
+TITIA_PUBLIC_URL=$PUB
 # Everything else (models, keys, Telegram) is easier to set with:  titia setup
 # See $PREFIX/backend/../README.md for the full list of variables.
 EOF
@@ -159,6 +170,45 @@ EOF
   if [ -n "${TITIA_PORT:-}" ] && grep -q '^PORT=' "$ETC/titia.env"; then
     sed -i "s/^PORT=.*/PORT=$TITIA_PORT/" "$ETC/titia.env"
   fi
+}
+
+set_env() {   # set_env NAME VALUE : change or add a line in the settings file
+  local k="$1" v="$2" f="$ETC/titia.env"
+  if grep -q "^$k=" "$f" 2>/dev/null; then sed -i "s|^$k=.*|$k=$v|" "$f"; else printf '%s=%s\n' "$k" "$v" >> "$f"; fi
+}
+get_env() { sed -n "s/^$1=//p" "$ETC/titia.env" 2>/dev/null | head -n1 | tr -d "\"' "; }
+
+server_host() {   # the name or IP people should type: TITIA_PUBLIC_HOST, else the public IP, else the first local address
+  local h="${TITIA_PUBLIC_HOST:-}"
+  if [ -z "$h" ] && have curl && [ "${TITIA_SKIP_NET:-}" != 1 ]; then
+    local u
+    for u in https://api.ipify.org https://ifconfig.me/ip https://icanhazip.com; do
+      h="$(curl -4 -fsS -m 3 "$u" 2>/dev/null | tr -d ' \r\n' || true)"
+      printf '%s' "$h" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' && break
+      h=""
+    done
+  fi
+  printf '%s' "$h" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$|^[A-Za-z0-9.-]+$' || h=""
+  [ -n "$h" ] || h="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  printf '%s' "${h:-YOUR-SERVER-IP}"
+}
+public_url() { printf 'http://%s:%s' "$(server_host)" "$1"; }
+
+ufw_active() { have ufw && ufw status 2>/dev/null | grep -q '^Status: active'; }
+open_port() {
+  if [ "${TITIA_SKIP_FIREWALL:-}" = 1 ]; then return 0; fi
+  if ufw_active; then ufw allow "$1/tcp" >/dev/null 2>&1 && say "    opened port $1 in ufw"; return 0; fi
+  FW_NOTE=1
+}
+close_port() { if [ "${TITIA_SKIP_FIREWALL:-}" != 1 ] && ufw_active; then ufw delete allow "$1/tcp" >/dev/null 2>&1 && say "    closed port $1 in ufw" || true; fi; }
+
+# make the admin login if there is none; sets ADMIN_USER / ADMIN_PASS (empty when one already exists)
+create_admin() {
+  ADMIN_USER=""; ADMIN_PASS=""
+  local out; out="$("$BIN/titia" password init 2>/dev/null || true)"
+  printf '%s' "$out" | grep -q '^EXISTS' && return 0
+  ADMIN_USER="$(printf '%s\n' "$out" | sed -n 's/^User name: *//p' | head -n1)"
+  ADMIN_PASS="$(printf '%s\n' "$out" | sed -n 's/^Password : *//p' | head -n1)"
 }
 
 env_port() { sed -n 's/^PORT=//p' "$ETC/titia.env" 2>/dev/null | head -n1 | tr -d "\"' "; }
@@ -172,7 +222,7 @@ export TITIA_ENV_FILE="$ETC/titia.env"
 PY="$PY"
 CLI="$PREFIX/backend/titia.py"
 case "\${1:-help}" in
-  start|stop|restart|logs|update|uninstall|https|version|--version|-V|url|help|-h|--help)
+  start|stop|restart|logs|update|uninstall|https|public|version|--version|-V|url|help|-h|--help)
     exec "\$PY" "\$CLI" "\$@" ;;
 esac
 # the API key is readable only by root and the "$SVC_USER" user; anyone else is run as "$SVC_USER" through sudo
@@ -251,22 +301,61 @@ do_install() {
   fi
   rm -rf "$PREFIX.old"
   local p; p="$(env_port)"; p="${p:-$PORT}"
-  cat <<EOF
+  FW_NOTE=""
+  create_admin_if_running
+  print_done "$ver" "$p" "$(get_env HOST)"
+}
 
-${c_grn}TiTia $ver is installed.${c_off}
+# create the admin login once the service answers (not when systemd was skipped)
+create_admin_if_running() {
+  ADMIN_USER=""; ADMIN_PASS=""
+  [ "${TITIA_SKIP_SYSTEMD:-}" = 1 ] && return 0
+  if wait_healthy; then create_admin; fi
+  if [ "$(get_env HOST)" = "0.0.0.0" ]; then open_port "$(env_port)"; fi
+}
 
-  Next:
-    titia setup          choose a model and add your API key (free models exist; the wizard shows them)
-    titia chat           talk to it in this terminal
-    titia status         see that everything is running
-
-  Web app: it listens on this server only (127.0.0.1:$p), so nothing is exposed to the internet.
-    From your own computer:  ssh -L $p:127.0.0.1:$p YOU@THIS-SERVER   then open http://127.0.0.1:$p
-    Its key:                 sudo titia key
-    Public HTTPS address:    sudo titia https your.domain.com     (needs a DNS record pointing here, and ports 80 and 443 open)
-
-  Your data lives in $DATA. Back it up with:  titia backup
-EOF
+print_done() {
+  local ver="$1" p="$2" bind="$3" url; url="$(get_env TITIA_PUBLIC_URL)"
+  say ""
+  say "${c_grn}TiTia $ver is installed.${c_off}"
+  say ""
+  if [ "$bind" = "0.0.0.0" ]; then
+    say "  Open the dashboard:   ${url:-http://YOUR-SERVER-IP:$p}"
+    say "                        (or http://YOUR-DOMAIN:$p once a DNS record points here)"
+    case "$url" in http://10.*|http://192.168.*|http://172.1[6-9].*|http://172.2?.*|http://172.3[01].*|http://YOUR-*)
+      say "  ${c_ylw}Note:${c_off} that looks like a private address. Use this server's public IP from your VPS provider's panel instead." ;;
+    esac
+  else
+    say "  Web app: listening on this server only (127.0.0.1:$p), so nothing is exposed to the internet."
+    say "    From your own computer:  ssh -L $p:127.0.0.1:$p YOU@THIS-SERVER   then open http://127.0.0.1:$p"
+    say "    Or open it to the internet:  sudo titia public on"
+  fi
+  if [ -n "$ADMIN_PASS" ]; then
+    say ""
+    say "  ${c_grn}Your login${c_off}  (shown only now; write it down)"
+    say "      User name:  $ADMIN_USER"
+    say "      Password:   $ADMIN_PASS"
+    say "      Lost it later?  sudo titia password   (makes a new one)"
+  elif [ "${TITIA_SKIP_SYSTEMD:-}" = 1 ]; then
+    say ""; say "  Once it is running, make the login with:  titia password"
+  else
+    say ""; say "  Login: your earlier user name and password still work. A new password:  sudo titia password"
+  fi
+  if [ "$bind" = "0.0.0.0" ]; then
+    say ""
+    say "  ${c_ylw}Plain http:${c_off} that address is not encrypted, so your password can be read on the way."
+    say "  Fix it: point a domain at this server, then run  sudo titia https your.domain.com"
+    if [ -n "${FW_NOTE:-}" ]; then
+      say "  ${c_ylw}Firewall:${c_off} if the page does not open, allow port $p (TCP) in your VPS provider's firewall panel (and ufw, if you use it)."
+    fi
+  fi
+  say ""
+  say "  Next:"
+  say "    titia setup          choose a model and add your API key (free models exist; the wizard shows them)"
+  say "    titia chat           talk to it in this terminal"
+  say "    titia status         see that everything is running"
+  say ""
+  say "  Your data lives in $DATA. Back it up with:  titia backup"
 }
 
 do_update() {
@@ -297,6 +386,17 @@ do_update() {
   if wait_healthy; then
     rm -rf "$PREFIX.old"
     say "${c_grn}Updated $old_ver -> $new_ver.${c_off}"
+    ADMIN_USER=""; ADMIN_PASS=""; create_admin
+    if [ -n "$ADMIN_PASS" ]; then
+      say ""
+      say "  ${c_grn}The web app now has a user name and password${c_off}  (shown only now; write it down)"
+      say "      User name:  $ADMIN_USER"
+      say "      Password:   $ADMIN_PASS"
+      say "      Lost it later?  sudo titia password"
+    fi
+    if [ "$(get_env HOST)" = "127.0.0.1" ] && [ -z "$(get_env TITIA_PUBLIC_URL)" ]; then
+      say ""; say "  To open the web app on port $(env_port):  sudo titia public on"
+    fi
   else
     warn "$new_ver did not start. Going back to $old_ver."
     systemctl stop "$SERVICE" 2>/dev/null || true
@@ -351,8 +451,8 @@ do_https() {
     apt-get update -qq
     apt-get install -y -qq caddy >/dev/null
   fi
-  local cf=/etc/caddy/Caddyfile
-  mkdir -p /etc/caddy; touch "$cf"
+  local cf="${TITIA_CADDYFILE:-/etc/caddy/Caddyfile}"
+  mkdir -p "$(dirname "$cf")"; touch "$cf"
   if grep -q "^$domain " "$cf" 2>/dev/null || grep -q "^$domain{" "$cf" 2>/dev/null; then
     say "$domain is already in $cf; leaving it."
   else
@@ -362,15 +462,50 @@ do_https() {
   caddy validate --config "$cf" >/dev/null 2>&1 || { cp -a "$cf.titia-backup" "$cf" 2>/dev/null || true; die "Caddy did not accept the config, so it was put back. Run:  caddy validate --config $cf"; }
   systemctl enable --now caddy >/dev/null 2>&1 || true
   systemctl reload caddy
+  # from now on only Caddy talks to TiTia: close the plain port and let TiTia read visitors' real addresses from Caddy
+  set_env HOST 127.0.0.1
+  set_env TRUST_PROXY 1
+  set_env TITIA_PUBLIC_URL "https://$domain"
+  close_port "$p"
+  if [ "${TITIA_SKIP_SYSTEMD:-}" != 1 ] && have systemctl; then
+    systemctl restart "$SERVICE" 2>/dev/null || warn "Could not restart TiTia; run:  sudo systemctl restart $SERVICE"
+    wait_healthy || warn "TiTia did not answer after the restart; look at:  journalctl -u $SERVICE -n 50"
+  fi
+  if ufw_active; then ufw allow 80,443/tcp >/dev/null 2>&1 && say "    opened ports 80 and 443 in ufw"; fi
   cat <<EOF
 
-${c_grn}Done.${c_off} Caddy will fetch a certificate for $domain on the first visit. It needs:
+${c_grn}Done.${c_off} Caddy fetches a certificate for $domain on the first visit. It needs:
   - a DNS "A" record for $domain pointing to this server's public IP
-  - ports 80 and 443 reachable (if you use ufw:  sudo ufw allow 80,443/tcp   — this script does not change your firewall)
-Then open https://$domain and paste the key from:  sudo titia key
-${c_ylw}Note:${c_off} behind Caddy every request reaches TiTia from 127.0.0.1, so its "too many wrong keys" lock-out is shared by all visitors.
-Keep the key secret and long (the generated one is).
+  - ports 80 and 443 reachable (also in your VPS provider's firewall panel, if it has one)
+Then open  https://$domain  and sign in with your user name and password (a new one:  sudo titia password).
+The plain port $p is closed now; only https works.
 EOF
+}
+
+do_public() {
+  need_root
+  local mode="${1:-}" p; p="$(env_port)"; p="${p:-$PORT}"
+  case "$mode" in
+    on)
+      [ "$(get_env TRUST_PROXY)" = 1 ] && warn "HTTPS is set up through Caddy; opening the plain port too lets people use http. Continuing."
+      set_env HOST 0.0.0.0
+      set_env TITIA_PUBLIC_URL "$(public_url "$p")"
+      FW_NOTE=""; open_port "$p" ;;
+    off)
+      set_env HOST 127.0.0.1
+      set_env TITIA_PUBLIC_URL ""
+      close_port "$p" ;;
+    *) die "Usage: titia public on|off" ;;
+  esac
+  if [ "${TITIA_SKIP_SYSTEMD:-}" != 1 ] && have systemctl; then systemctl restart "$SERVICE"; wait_healthy || warn "It did not answer; look at:  journalctl -u $SERVICE -n 50"; fi
+  if [ "$mode" = on ]; then
+    say "${c_grn}The web app is open at $(get_env TITIA_PUBLIC_URL)${c_off}   (user name: see  titia url ;  new password:  sudo titia password)"
+    say "${c_ylw}Plain http:${c_off} passwords are not encrypted on the way. Use  sudo titia https your.domain.com  to fix that."
+    [ -n "${FW_NOTE:-}" ] && say "If it does not open, allow port $p (TCP) in your VPS provider's firewall panel."
+  else
+    say "The web app is now reachable from this server only (127.0.0.1:$p)."
+  fi
+  return 0
 }
 
 main() {
@@ -381,8 +516,9 @@ main() {
     update)    do_update ;;
     uninstall) do_uninstall "$@" ;;
     https)     PY="$(find_python || echo python3)"; do_https "$@" ;;
-    -h|--help|help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' ;;
-    *) die "Unknown command \"$cmd\". Use: install, update, uninstall, https DOMAIN" ;;
+    public)    PY="$(find_python || echo python3)"; do_public "$@" ;;
+    -h|--help|help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "Unknown command \"$cmd\". Use: install, update, uninstall, public on|off, https DOMAIN" ;;
   esac
 }
 main "$@"

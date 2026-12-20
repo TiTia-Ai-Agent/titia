@@ -38,14 +38,50 @@ chmod +x "$T/fakebin/systemctl"
 
 export PATH="$T/fakebin:$PATH" FAKE_UNIT_DIR="$T/units" FAKE_STATE="$T/state" NO_COLOR=1
 export TITIA_ALLOW_NONROOT=1 TITIA_SKIP_APT=1 TITIA_SKIP_USER=1
+export TITIA_SKIP_FIREWALL=1 TITIA_PUBLIC_HOST=203.0.113.7 TITIA_CADDYFILE="$T/Caddyfile"
 export TITIA_SRC="$HERE" TITIA_PREFIX="$T/opt" TITIA_DATA="$T/data" TITIA_ETC="$T/etc" TITIA_BIN="$T/bin" TITIA_UNIT_DIR="$T/units" TITIA_PORT="$PORT"
 
 echo "install with a service"
-expect "install reports the service running" "is installed" bash "$HERE/install.sh"
+INST="$(bash "$HERE/install.sh" 2>&1 </dev/null)" || { printf '%s\n' "$INST" | tail -20; fail "install failed"; }
+case "$INST" in *"is installed"*) ok "install reports the service running" ;; *) printf '%s\n' "$INST" | tail; fail "no 'is installed'" ;; esac
+case "$INST" in *"Open the dashboard:   http://203.0.113.7:$PORT"*) ok "prints the dashboard address on the open port" ;; *) printf '%s\n' "$INST"; fail "no dashboard address" ;; esac
+PASS1="$(printf '%s\n' "$INST" | sed -n 's/^ *Password: *//p' | head -n1)"; USER1="$(printf '%s\n' "$INST" | sed -n 's/^ *User name: *//p' | head -n1)"
+[ "$USER1" = admin ] && [ "${#PASS1}" -eq 19 ] && ok "prints the admin user name and a 19-character password" || fail "no login printed (user='$USER1' pass='$PASS1')"
+case "$INST" in *"Plain http"*) ok "warns that the address is plain http" ;; *) fail "no plain-http warning" ;; esac
+grep -q '^HOST=0.0.0.0' "$T/etc/titia.env" && ok "settings file: listens on all addresses" || fail "HOST not 0.0.0.0"
+grep -q "^TITIA_PUBLIC_URL=http://203.0.113.7:$PORT" "$T/etc/titia.env" && ok "settings file: public address recorded" || fail "no public url"
+login() { curl -sS -m 5 -o "$T/login.out" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "{\"username\":\"$1\",\"password\":\"$2\"}" "http://127.0.0.1:$PORT/api/login"; }
+[ "$(login admin "$PASS1")" = 200 ] && ok "the printed password signs in" || fail "printed password rejected"
+TOK="$(python3 -c 'import json;print(json.load(open("'"$T/login.out"'"))["token"])')"
+[ "$(curl -sS -m 5 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOK" "http://127.0.0.1:$PORT/api/account")" = 200 ] && ok "the session token works on the API" || fail "session token rejected"
+[ "$(login admin wrong-password-1)" = 401 ] && ok "a wrong password is refused" || fail "wrong password accepted"
+[ "$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/account")" = 401 ] && ok "the API still needs a key or session" || fail "API open without a key"
+if [ -f "$T/data/admin.json" ]; then ! grep -q "$PASS1" "$T/data/admin.json" && ok "the password is not stored in clear text" || fail "password stored in clear"; fi
+expect "titia url shows address and user" "User name: admin" "$T/bin/titia" url
+NEWP="$("$T/bin/titia" password 2>&1 </dev/null | sed -n 's/^Password : *//p')"
+[ "${#NEWP}" -eq 19 ] && ok "titia password prints a new password" || fail "titia password: '$NEWP'"
+[ "$(login admin "$PASS1")" = 401 ] && ok "the old password stops working" || fail "old password still works"
+[ "$(curl -sS -m 5 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOK" "http://127.0.0.1:$PORT/api/account")" = 401 ] && ok "old sessions were signed out" || fail "old session still valid"
+[ "$(login admin "$NEWP")" = 200 ] && ok "the new password signs in" || fail "new password rejected"
 [ -f "$T/units/titia.service" ] && ok "unit file written" || fail "no unit file"
 grep -q "ExecStart=.*run.py" "$T/units/titia.service" && grep -q "NoNewPrivileges=true" "$T/units/titia.service" && ok "unit has the hardening lines" || fail "unit content"
 OLD="$(cat "$HERE/VERSION")"; [ "$(running_version)" = "$OLD" ] && ok "version $OLD is serving" || fail "wrong version running"
 expect "titia status sees it" "running" "$T/bin/titia" status
+
+echo "public on / off"
+expect "public off says local only" "reachable from this server only" "$T/bin/titia" public off
+grep -q '^HOST=127.0.0.1' "$T/etc/titia.env" && ok "HOST back to 127.0.0.1" || fail "HOST not changed"
+[ "$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health")" = 200 ] && ok "still answering after the restart" || fail "no answer after public off"
+expect "public on opens it again" "The web app is open at http://203.0.113.7:$PORT" "$T/bin/titia" public on
+grep -q '^HOST=0.0.0.0' "$T/etc/titia.env" && ok "HOST is 0.0.0.0 again" || fail "HOST not changed back"
+
+echo "https closes the plain port"
+printf '#!/bin/sh\nexit 0\n' > "$T/fakebin/caddy"; chmod +x "$T/fakebin/caddy"
+expect "https reports done" "The plain port $PORT is closed" "$T/bin/titia" https demo.example.com
+grep -q 'demo.example.com' "$T/Caddyfile" && grep -q "reverse_proxy 127.0.0.1:$PORT" "$T/Caddyfile" && ok "Caddyfile has the domain and the proxy line" || fail "Caddyfile"
+grep -q '^HOST=127.0.0.1' "$T/etc/titia.env" && grep -q '^TRUST_PROXY=1' "$T/etc/titia.env" && grep -q '^TITIA_PUBLIC_URL=https://demo.example.com' "$T/etc/titia.env" && ok "settings: local only, proxy trusted, https address" || fail "settings after https"
+[ "$(curl -sS -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/health")" = 200 ] && ok "still answering behind the proxy" || fail "no answer after https"
+[ "$(login admin "$NEWP")" = 200 ] && ok "sign-in still works after https" || fail "sign-in after https"
 
 echo "a good update"
 cp -a "$HERE" "$T/good"; rm -rf "$T/good/data" "$T/good/.git"; echo "9.9.9" > "$T/good/VERSION"

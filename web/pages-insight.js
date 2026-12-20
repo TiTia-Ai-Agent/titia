@@ -8,6 +8,18 @@ PAGES.api = {async load(){
       el('div', {class:'fld', style:'margin:0'}, el('span', {class:'l'}, 'Model name'), el('span', {class:'mono'}, 'titia'), el('small', {}, 'Use any name; TiTia always answers with the model you set on the Models page.'))));
   box.append(sec);
 
+  let acct = {username:'', has_password:false}; try{ acct = await api('/api/account'); }catch(e){}
+  const au = input('text', acct.username || 'admin', 'User name'), cur = input('password', '', 'Current password'), n1 = input('password', '', 'New password (10 or more characters)'), n2 = input('password', '', 'New password again');
+  [cur, n1, n2].forEach(i => i.setAttribute('autocomplete', 'new-password')); cur.setAttribute('autocomplete', 'current-password');
+  box.append(el('section', {class:'sec'}, el('h2', {}, 'Your login'), el('p', {class:'lead'}, acct.has_password ? 'You sign in to this web app with a user name and password. Changing the password signs every browser out.' : 'No password is set yet. On the server run: sudo titia password'),
+    el('div', {class:'card'}, el('div', {class:'grid2'}, fld('User name', au), fld('Current password', cur)), el('div', {class:'grid2'}, fld('New password', n1), fld('New password again', n2)),
+      el('div', {class:'btns'}, el('button', {class:'btn', on:{click:e=>act(e.target, async()=>{
+        if(n1.value !== n2.value) throw new Error('The two new passwords differ.');
+        await api('/api/account/password', {method:'POST', ...jbody({username:au.value.trim(), current:cur.value, new:n1.value})});
+        try{ localStorage.removeItem('titia_key'); }catch(e){}
+        KEY = ''; showLogin('Password changed. Sign in with the new one.'); })}}, 'Change password')),
+      el('p', {class:'muted', style:'font-size:13px;margin-top:12px'}, 'Forgot it? On the server run  sudo titia password  for a new one. The API key (sudo titia key) also signs you in.'))));
+
   const ks = el('section', {class:'sec'}, el('h2', {}, 'API keys'), el('p', {class:'lead'}, 'Make one key per app, so you can cancel one without touching the others. A key is shown once.'));
   const slot = el('div'); ks.append(slot);
   if(!keys.length) ks.append(el('div', {class:'empty2'}, el('b', {}, 'No keys yet'), 'Your own login key (printed when the server starts) always works. Make keys here for other apps.'));

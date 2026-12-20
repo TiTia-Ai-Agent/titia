@@ -109,7 +109,7 @@ PAGES.models = {async load(){
   }
 
   function addForm(){
-    const prov = select(providers.map(p => [p.id, p.name+(p.free?'  (free option)':'')]), 'openrouter');
+    const prov = select(providers.map(p => [p.id, p.name+(p.free?'  (free option)':'')]), (providers.some(p => p.id===window.PRESET_PROVIDER) && window.PRESET_PROVIDER) || 'openrouter'); window.PRESET_PROVIDER = null;
     const note = el('p', {class:'muted', style:'margin:-4px 0 12px;font-size:13.5px'});
     const url = input('text', '', ''), key = input('password', '', 'Paste the API key'), lab = input('text', '', 'Optional, e.g. “Work account”');
     const sync = () => { const p = providers.find(x => x.id===prov.value); url.value = p.base_url; url.disabled = p.id!=='custom' && !p.local; note.textContent = p.note || (p.local ? 'Runs on your own computer. No key needed.' : ''); key.closest('.fld').style.display = p.needs_key===false ? 'none' : ''; };
@@ -122,4 +122,4 @@ PAGES.models = {async load(){
     sync(); return f;
   }
 }};
-async function loadStatusDot(){ try{ const s = await api('/v1/status'); $('#dot').className = 'dot'+(s.ready?' ok':''); $('#who').textContent = s.demo ? 'Demo mode, no AI model' : s.model||s.provider; }catch(e){} }
+async function loadStatusDot(){ try{ const s = await api('/v1/status'); $('#dot').className = 'dot'+(s.ready?' ok':''); $('#who').textContent = 'Connected'; }catch(e){} }

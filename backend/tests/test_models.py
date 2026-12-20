@@ -150,6 +150,27 @@ class Discover(ModelsBase):
         self.assertIsNone(ms["plain-model"]["tools"])
         self.assertEqual(list(ms)[0], "free-model:free")  # free first
 
+    def test_google_model_names_lose_the_models_prefix(self):
+        self.assertEqual(discover._norm({"name": "models/gemini-2.5-flash"})["id"], "gemini-2.5-flash")
+        self.assertEqual(discover._norm({"id": "models/gemini-2.5-pro"})["id"], "gemini-2.5-pro")
+        self.assertEqual(discover._norm({"id": "z-ai/glm-5.2:free"})["id"], "z-ai/glm-5.2:free")
+
+    def test_the_main_providers_are_set_up_the_way_their_docs_say(self):
+        from app.models import catalog
+        want = {"openrouter": ("openai", "https://openrouter.ai/api/v1"),
+                "gemini": ("openai", "https://generativelanguage.googleapis.com/v1beta/openai"),
+                "nvidia": ("openai", "https://integrate.api.nvidia.com/v1"),
+                "anthropic": ("anthropic", "https://api.anthropic.com"),
+                "openai": ("openai", "https://api.openai.com/v1")}
+        for pid, (mode, base) in want.items():
+            p = catalog.BY_ID[pid]
+            self.assertEqual((p["mode"], p["base_url"]), (mode, base), pid)
+            self.assertTrue(p["needs_key"], pid)
+            cid = connections.add(pid)
+            self.assertEqual(connections.get(cid)["mode"], mode, pid)
+            self.assertEqual(connections.get(cid)["base_url"], base, pid)
+            connections.remove(cid)
+
     def test_connection_test(self):
         ok = discover.test(self.conn("good-key"), "m")
         self.assertTrue(ok["ok"])

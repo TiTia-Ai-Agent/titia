@@ -9,6 +9,7 @@ import threading
 import time
 
 from .. import config
+from . import accounts
 
 _lock = threading.Lock()
 _fails = {}  # ip -> [timestamps]
@@ -84,7 +85,10 @@ def check(token, master, ip="?"):
         return "limited"
     if token and hmac.compare_digest(token, master):
         return "admin"
-    if token and token.startswith(("titia_", "mira_")):   # mira_ keys were made before the product was renamed
+    if token and token.startswith(accounts.PREFIX):          # a browser session from the user name + password login
+        if accounts.valid_session(token):
+            return "admin"
+    elif token and token.startswith(("titia_", "mira_")):   # mira_ keys were made before the product was renamed
         h = _hash(token)
         with _lock:
             rows = _load()

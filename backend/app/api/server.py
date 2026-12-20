@@ -107,6 +107,14 @@ class Handler(BaseHTTPRequestHandler):
             self.gone.set()
             return False
 
+    def client_ip(self):
+        ip = self.client_address[0]
+        if config.TRUST_PROXY and ip in ("127.0.0.1", "::1"):          # only believe the header when it comes from our own proxy
+            fwd = [x.strip() for x in self.headers.get("X-Forwarded-For", "").split(",") if x.strip()]
+            if fwd:
+                return fwd[-1]                                           # the proxy appends the real address last
+        return ip
+
     def token(self):
         got = self.headers.get("Authorization", "")
         return got[7:].strip() if got.startswith("Bearer ") else self.headers.get("x-api-key", "").strip()
@@ -131,7 +139,9 @@ class Handler(BaseHTTPRequestHandler):
                 return routes.whatsapp_webhook(self, method, query)
             if not (path.startswith(("/v1/", "/api/")) or path == "/health/detailed"):
                 return self.err(404, "not found")
-            scope = auth.check(self.token(), App.key, self.client_address[0])
+            if path == "/api/login" and method == "POST":
+                return routes.login(self)
+            scope = auth.check(self.token(), App.key, self.client_ip())
             if scope == "limited":
                 return self.err(429, "too many wrong keys; wait a minute")
             if not scope:

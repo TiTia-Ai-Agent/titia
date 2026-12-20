@@ -414,11 +414,58 @@ def cmd_key(args):
     return 0
 
 
+def cmd_password(args):
+    """titia password [reset] [--user NAME]   a new random password, printed once
+       titia password set [--user NAME]       type your own"""
+    args = list(args)
+    user = None
+    if "--user" in args:
+        i = args.index("--user")
+        user = args[i + 1] if i + 1 < len(args) else None
+        if not user:
+            raise CliError("--user needs a name, for example:  titia password --user alice")
+        del args[i:i + 2]
+    mode = args[0] if args else "reset"
+    body = {"username": user} if user else {}
+    if mode == "init":                                   # used by the installer: only make one if there is none yet
+        if get("/api/account").get("has_password"):
+            say("EXISTS")
+            return 0
+        mode = "reset"
+    if mode == "set":
+        if not _interactive():
+            raise CliError("`titia password set` asks you to type the password; run it in a terminal.")
+        a = _secret("New password (10 characters or more; not shown): ")
+        if a != _secret("Type it again: "):
+            raise CliError("The two passwords differ. Nothing was changed.")
+        r = post("/api/account/reset", {**body, "password": a})
+        say(f"Password changed. User name: {r['username']}")
+    elif mode == "reset":
+        r = post("/api/account/reset", body)
+        say(f"User name: {r['username']}")
+        say(f"Password : {r['password']}")
+        note("(shown once; every browser was signed out. Sign in at the address from:  titia url)")
+    else:
+        raise CliError("Use:  titia password   or   titia password set   (add --user NAME to change the user name)")
+    return 0
+
+
 def cmd_url(args):
     port = base_url().rsplit(":", 1)[-1]
-    say(base_url())
-    note(f"From your own computer, reach it safely with:\n  ssh -L {port}:127.0.0.1:{port} YOU@THIS-SERVER\nthen open http://127.0.0.1:{port}\n"
-         "For a public HTTPS address on your own domain:  sudo titia https your.domain.com")
+    pub = _setting("TITIA_PUBLIC_URL")
+    try:
+        user = get("/api/account").get("username") or ""
+    except (ApiError, CliError):
+        user = ""
+    say(pub or base_url())
+    if user:
+        say(f"User name: {user}")
+        note("Password : the one shown when TiTia was installed. Lost it?  sudo titia password")
+    if pub.startswith("http://"):
+        note("\nThis address is plain http: your password is not encrypted on the way. Fix it with:  sudo titia https your.domain.com")
+    elif not pub:
+        note(f"\nFrom your own computer, reach it safely with:\n  ssh -L {port}:127.0.0.1:{port} YOU@THIS-SERVER\nthen open http://127.0.0.1:{port}\n"
+             "For a public HTTPS address on your own domain:  sudo titia https your.domain.com")
     return 0
 
 
@@ -715,8 +762,9 @@ Set up
   titia setup                  choose a model, add your key, optionally connect Telegram
   titia models                 show models;  titia models use CONNECTION MODEL
   titia telegram TOKEN ID      connect a Telegram bot for the user id ID
-  titia key                    print the key for the web app;  titia key new NAME [--admin]
-  titia url                    how to open the web app safely
+  titia password               new random password for the web app (printed once);  titia password set  to type your own
+  titia key                    print the API key (also signs in to the web app);  titia key new NAME [--admin]
+  titia url                    the web app address and user name
 
 Look after it
   titia status                 is it running, which model, channels, budget
@@ -728,13 +776,14 @@ The service
   titia start | stop | restart     (uses systemctl)
   titia logs [-f]                  see what the server is saying
   titia update                     download the newest version and restart
-  titia https your.domain.com      put it behind HTTPS with Caddy
+  titia public on|off              open the web app on this server's port 8765 (on), or only on this server (off)
+  titia https your.domain.com      put it behind HTTPS with Caddy (also closes the plain port)
   titia uninstall                  remove it (your data is kept unless you say otherwise)
   titia version
 
 Running without install? Set TITIA_URL and TITIA_API_KEY to reach a server elsewhere."""
 
-COMMANDS = {"ask": cmd_ask, "chat": cmd_chat, "status": cmd_status, "doctor": cmd_doctor, "key": cmd_key, "url": cmd_url,
+COMMANDS = {"password": cmd_password, "ask": cmd_ask, "chat": cmd_chat, "status": cmd_status, "doctor": cmd_doctor, "key": cmd_key, "url": cmd_url,
             "sessions": cmd_sessions, "models": cmd_models, "setup": cmd_setup, "telegram": cmd_telegram, "backup": cmd_backup,
             "batch": cmd_batch, "logs": cmd_logs, "version": cmd_version}
 
@@ -750,7 +799,7 @@ def main(argv=None):
             return cmd_version(args)
         if cmd in ("start", "stop", "restart"):
             return cmd_service(cmd, args)
-        if cmd in ("update", "uninstall", "https"):
+        if cmd in ("update", "uninstall", "https", "public"):
             return cmd_installer(cmd, args)
         fn = COMMANDS.get(cmd)
         if not fn:
