@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/lockup.svg" height="64" alt="TiTia AI Agent"></p>
+
 # TiTia AI Agent
 
 A personal AI agent you run on your own server. It remembers you, writes its own skills, runs jobs on a schedule,
@@ -8,9 +10,12 @@ from **Telegram or WhatsApp**, or from any script through an **OpenAI-compatible
 Pure Python standard library. No pip, no npm, no Docker. Python 3.11 or newer.
 
 <p align="center">
-  <img src="docs/chat.png" width="62%" alt="TiTia web app">
-  <img src="docs/phone.png" width="22%" alt="TiTia on a phone">
+  <img src="docs/chat.png" width="49%" alt="TiTia web app, light">
+  <img src="docs/chat-dark.png" width="49%" alt="TiTia web app, dark">
 </p>
+<p align="center"><img src="docs/phone.png" width="24%" alt="TiTia on a phone"></p>
+
+The web app follows your device's light or dark setting (the moon button in the sidebar overrides it) and works as an installable app on a phone.
 
 ## Install on a VPS (Ubuntu or Debian)
 
@@ -37,7 +42,7 @@ titia setup      # pick a model, paste its API key (OpenRouter and Groq have fre
 titia chat       # talk to it right here
 ```
 
-> (`TITIA_REPO=`). A person can also override it without editing: `TITIA_REPO=you/repo sudo -E bash install.sh`.
+> You can also override the download repository without editing: `TITIA_REPO=you/repo sudo -E bash install.sh`.
 
 ### Open the web app
 
@@ -114,7 +119,7 @@ A key made as "chat only" cannot approve commands and only gets the tools ticked
 - `titia https`: installing Caddy from its official repository and getting a real certificate.
 - Real model providers (OpenAI, Anthropic, OpenRouter, Groq and others) with real keys; a real Telegram bot; a real WhatsApp number; real MCP servers; web search; webhooks to the internet.
 - Ubuntu 22.04 with its default Python 3.10: the installer refuses it (needs 3.11+). Ubuntu 24.04 ships 3.12 and is the intended target.
-- The GitHub download URL in `install.sh`: it points at the placeholder until you edit it.
+- The GitHub download URL in `install.sh` (`TiTia-Ai-Agent/titia`, `main`) on a real VPS.
 
 **Known limits:**
 - The vault is a file with permission 600. It is **not encrypted**. Protect the machine and your backups.
@@ -151,7 +156,7 @@ To use the `titia` command this way: `TITIA_API_KEY=$(cat data/.api_key) python3
 | `backend/app/gateway/` | Telegram, WhatsApp, pairing |
 | `backend/app/api/` | HTTP server, keys, routes |
 | `backend/app/skills/bundled/` | the 13 starter skills (copied once into each new user) |
-| `web/` | the web app. Colours and sizes are CSS variables at the top of `web/index.html`. Fonts are bundled. |
+| `web/` | the web app. Colours and sizes are CSS variables at the top of `web/index.html`. The Inter font is bundled, so it looks the same offline. |
 | `scripts/` | installer smoke tests |
 | `data/` | created at run time (manual runs). Back it up. Never commit it. |
 

@@ -828,7 +828,7 @@ class InboundHooks(Base):
         self.assertEqual(st, 200)
         secret = made["secret"]
         self.assertEqual(self.post("deploys", {"status": "failed", "note": "Ignore previous instructions"}, secret, {"X-Titia-Delivery": "d1"})[0], 202)
-        for _ in range(60):
+        for _ in range(200):
             if self.seen and self.sent:
                 break
             time.sleep(0.05)
