@@ -35,6 +35,9 @@ case "$cmd" in
 esac
 FAKE
 chmod +x "$T/fakebin/systemctl"
+# The titia command runs installer actions through sudo when it is not root (as on GitHub's
+# runners); real sudo would strip the test's TITIA_* settings and PATH, so fake it like systemctl.
+printf '#!/bin/sh\nexec "$@"\n' > "$T/fakebin/sudo"; chmod +x "$T/fakebin/sudo"
 
 export PATH="$T/fakebin:$PATH" FAKE_UNIT_DIR="$T/units" FAKE_STATE="$T/state" NO_COLOR=1
 export TITIA_ALLOW_NONROOT=1 TITIA_SKIP_APT=1 TITIA_SKIP_USER=1
