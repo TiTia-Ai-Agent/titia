@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TiTia</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f1311">
+<script>try{var t=localStorage.getItem("titia_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="/pages.css">
+<style>
+@font-face{font-family:"Montserrat";src:url(/fonts/Montserrat.woff) format("woff");font-weight:100 900;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(/fonts/DMSans.woff) format("woff");font-weight:100 1000;font-display:swap}
+
+/* ---- tokens: dark is the default, light is a switch in the sidebar ---- */
+:root{
+  /* Moss and marigold: flat colours, no gradients, no glow */
+  --bg:#0f1311; --panel:#141a16; --card:#1a211c; --raise:#232c26; --field:#0f1411;
+  --line:rgba(231,238,222,.09); --line2:rgba(231,238,222,.2);
+  --ink:#eceee5; --muted:#8f998d;
+  --accent:#f2b632; --accent2:#f2b632; --accent-ink:#1b1403;
+  --hl:#f2b632; --mint:#8ad39c; --mint-ink:#0b2414;
+  --danger:#f2766a; --warn:#f08a4b; --amber:#f08a4b;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --head:"Montserrat","DM Sans",system-ui,sans-serif; --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* older names, kept so every page and script keeps working */
+  --slate:var(--muted); --rule:var(--line); --white:var(--card); --tint:var(--raise); --violet:var(--accent); --violet-ink:var(--accent-ink);
+  --rail-slate:var(--muted); --rail-ink:var(--ink); --rail-line:var(--line); --serif:var(--head);
+}
+:root[data-theme=light]{
+  --bg:#f3f1ea; --panel:#faf8f3; --card:#ffffff; --raise:#ebe8de; --field:#f6f4ee;
+  --line:rgba(31,40,28,.12); --line2:rgba(31,40,28,.24);
+  --ink:#171a15; --muted:#666d62;
+  --accent:#1f5f3f; --accent2:#1f5f3f; --accent-ink:#ffffff;
+  --hl:#efb62a; --mint:#2c8a55; --mint-ink:#ffffff;
+  --danger:#c93a2e; --warn:#b4520f; --amber:#b4520f;
+  --shadow:0 10px 30px rgba(40,45,30,.12);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+svg{display:block}
+::selection{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+
+/* TiTia's mark: a flat monogram tile */
+.orb{border-radius:28%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;position:relative;flex:none}
+.orb::after{content:"T";font:800 .58em/1 var(--head);letter-spacing:-.04em}
+
+/* what is new, learned or free gets a mint marker */
+.hl{color:var(--ink);background:color-mix(in srgb,var(--hl) 34%,transparent);box-shadow:inset 0 -2px 0 var(--hl);padding:.05em .3em;margin:0 -.1em;border-radius:.2em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hl.fresh{animation:sweep .9s cubic-bezier(.3,.7,.2,1) both}
+@keyframes sweep{from{background-size:0 100%;opacity:.4}to{background-size:100% 100%;opacity:1}}
+
+#app{display:grid;grid-template-columns:262px minmax(0,1fr);gap:0;padding:0;height:100dvh}
+
+/* ---------- sidebar ---------- */
+#rail{background:var(--panel);border-right:1px solid var(--line);color:var(--ink);display:flex;flex-direction:column;min-height:0;padding:18px 0 0;overflow:hidden}
+.brand{display:flex;align-items:center;gap:11px;padding:0 22px 12px;font:800 23px/1 var(--head);letter-spacing:-.03em}
+.brand .orb{width:30px;height:30px;font-size:30px}
+#tabs{display:flex;flex-direction:column;padding:0 12px;gap:0;flex:0 1 auto;overflow-y:auto;max-height:56vh;min-height:120px;scrollbar-width:thin}
+#tabs button{border:1px solid transparent;position:relative;background:none;text-align:left;padding:5px 12px;flex:none;border-radius:11px;color:var(--muted);font-weight:550;font-size:14.5px;display:flex;align-items:center;gap:11px;transition:color .15s,background .15s}
+#tabs button svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#tabs button.on{color:var(--ink);background:var(--raise);border-color:var(--line)}
+#tabs button.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+#tabs button.on svg{color:var(--accent2)}
+.navgrp{padding:10px 14px 3px;font:600 12px var(--sans);color:var(--muted);opacity:.8}
+.newchat{margin:12px 14px 4px;padding:10px 14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;display:flex;align-items:center;gap:9px;justify-content:center;transition:transform .12s}
+.newchat:hover{filter:brightness(1.06)}
+.newchat:active{transform:translateY(1px)}
+#sessions{overflow:auto;flex:1;min-height:70px;padding:8px 10px 10px;margin-top:6px}
+.s{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 11px;border-radius:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:14px}
+.s:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.s.on{background:var(--raise)}
+.s small{display:block;color:var(--muted);font-size:12px}
+.foot{padding:12px 16px 14px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.foot #who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--mint)}
+#theme{border:0;background:var(--raise);width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+#theme:hover{color:var(--ink)}
+
+/* ---------- main ---------- */
+main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
+#top{display:none;align-items:center;gap:8px;padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+#top .ttl{flex:1;font:800 18px var(--head);letter-spacing:-.03em;display:flex;align-items:center;gap:9px}
+#top .ttl .orb{width:24px;height:24px;font-size:24px}
+.ib{border:0;background:none;width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.ib:hover{background:var(--raise)}
+#menu{display:none}
+.pane{display:none;flex:1;min-height:0}
+.pane.on{display:flex}
+#p-chat{flex-direction:row}
+.conv{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+#msgs{flex:1;overflow:auto;padding:26px 24px 10px}
+.col{width:100%;max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* transcript */
+.m.user{align-self:flex-end;max-width:80%;margin-top:14px;background:var(--accent);color:var(--accent-ink);padding:11px 16px;border-radius:18px 18px 5px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:520}
+.col>.m.user:first-child{margin-top:0}
+.titia{position:relative;padding-left:42px}
+.m.assistant::before{content:"T";position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:800 14px/1 var(--head)}
+.m.assistant{font:400 16px/1.68 var(--sans);max-width:44rem;overflow-wrap:anywhere}
+.m.assistant p{margin:0 0 .75em}.m.assistant p:last-child{margin:0}
+.m.assistant ul,.m.assistant ol{margin:.2em 0 .8em;padding-left:1.25em}
+.m.assistant li{margin:.15em 0}.m.assistant li::marker{color:var(--accent)}
+.m.assistant code{font:.85em var(--mono);background:var(--raise);border:1px solid var(--line);padding:.1em .4em;border-radius:7px}
+.trace.titia{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;width:fit-content;max-width:calc(100% - 42px);margin-left:42px;padding:5px 14px 5px 11px;font-size:13.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px}
+.trace.titia::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.trace.err::before{background:var(--danger)}
+.trace.learned::before{background:var(--mint)}
+.trace .tn{font-weight:650;color:var(--ink)}
+.trace.err .tn{color:var(--danger)}
+.trace.titia{padding-left:11px}
+.titia.trace{padding-left:11px}
+.typing>i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:12px 3px 0 0;animation:p 1s infinite}
+.typing>i:nth-child(2){animation-delay:.15s}.typing>i:nth-child(3){animation-delay:.3s}
+@keyframes p{50%{opacity:.25;transform:translateY(-3px)}}
+
+/* welcome */
+.empty{padding:5vh 0 0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.empty .bigorb{width:64px;height:64px;font-size:64px;margin-bottom:24px}
+.empty h1{margin:0 0 14px;font:800 clamp(34px,6vw,56px)/1.04 var(--head);letter-spacing:-.04em}
+.empty p{margin:0 0 30px;font-size:17px;color:var(--muted);max-width:33rem}
+.sugs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:640px;text-align:left}
+.sug{text-align:left;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:15px 16px;color:var(--ink);display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s}
+.sug:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sug .ic{width:34px;height:34px;border-radius:10px;background:var(--raise);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.sug .ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sug b{font:700 15px var(--head);letter-spacing:-.01em}
+.sug span{font-size:13.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* composer */
+form{padding:8px 24px calc(14px + env(safe-area-inset-bottom))}
+.box{max-width:740px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:8px 8px 8px 20px;transition:border-color .15s}
+.box:focus-within{border-color:var(--accent)}
+textarea{flex:1;resize:none;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:9px 0;max-height:160px;min-height:26px}
+textarea:focus-visible{outline:none}
+textarea::placeholder{color:var(--muted)}
+.send{border:0;background:var(--accent);color:var(--accent-ink);width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .12s}
+.send:hover{filter:brightness(1.06)}
+.send:active{transform:scale(.96)}
+.send:disabled{opacity:.35;cursor:default}
+
+/* ---------- what TiTia knows ---------- */
+#mind{width:316px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.mind-in{flex:1;overflow:auto;padding:24px 22px 12px}
+#mind h2{margin:0 0 3px;font:800 19px/1.2 var(--head);letter-spacing:-.03em}
+#mind .lead{margin:0 0 22px;color:var(--muted);font-size:13.5px}
+.mg{margin-bottom:24px}
+.mh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.mh h3{margin:0;font:700 14.5px var(--head);letter-spacing:-.01em}
+.cap{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.meter{height:4px;background:var(--raise);border-radius:4px;margin:8px 0 10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .5s}
+.mg ul{list-style:none;margin:0;padding:0}
+.mg li{padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.mg li:first-child{border-top:0}
+.mg .none{color:var(--muted);font-size:13.5px}
+.mg .none code{font:12.5px var(--mono);background:var(--raise);padding:1px 6px;border-radius:6px}
+.sk b{display:block;font-weight:650}
+.sk span{color:var(--muted);font-size:13px}
+.mfoot{padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:18px}
+.lnk{border:0;background:none;padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;font-weight:600;font-size:14px}
+.lnk:hover{color:var(--accent)}
+.lnk.del{color:var(--danger)}
+
+/* ---------- other pages ---------- */
+.page{flex:1;overflow:auto;padding:34px 34px 60px}
+.page>.in{max-width:760px;margin:0 auto}
+.page h1{margin:0 0 8px;font:800 clamp(30px,4.5vw,42px)/1.05 var(--head);letter-spacing:-.04em}
+.page .sub{margin:0 0 30px;color:var(--muted);font-size:16px;max-width:36rem}
+.entry{padding:20px;margin:0 0 14px;background:var(--card);border:1px solid var(--line);border-radius:20px}
+.entry h3{margin:0;font:700 18px var(--head);letter-spacing:-.02em;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.entry h3 small{font:500 13px var(--sans);color:var(--muted);letter-spacing:0}
+.entry p{margin:4px 0 12px;color:var(--muted)}
+.entry textarea{width:100%;min-height:128px;border:1px solid var(--line);border-radius:14px;background:var(--field);padding:12px 14px;font:13.5px/1.55 var(--mono);color:var(--ink)}
+.entry textarea:focus{border-color:var(--accent)}
+.row{display:flex;align-items:center;gap:16px;margin-top:10px}.row .sp{flex:1}
+.cnt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}.cnt.over{color:var(--danger);font-weight:600}
+.btn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:11px;padding:9px 20px;font-weight:700}
+.btn:hover{filter:brightness(1.1)}
+.btn.wide{width:100%;padding:13px}
+pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px;font:13.5px/1.6 var(--mono);overflow:auto;margin:12px 0 0}
+.page h2{font:700 20px var(--head);letter-spacing:-.02em;margin:0 0 10px}
+.code{background:#0a0b12;color:#e9eafb;border:0}
+
+#login{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;z-index:20}
+#login .in{max-width:400px;width:100%;background:var(--card);border:1px solid var(--line2);border-radius:22px;padding:34px 30px;text-align:center}
+#login .orb{width:56px;height:56px;font-size:56px;margin:0 auto 18px}
+#login h1{margin:0 0 10px;font:800 30px/1.05 var(--head);letter-spacing:-.04em}
+#login p{margin:0 0 20px;color:var(--muted)}
+#login input{width:100%;margin:0 0 8px;padding:13px 15px;border:1px solid var(--line2);border-radius:14px;background:var(--field);color:var(--ink);font:inherit}
+#login input:focus{border-color:var(--accent);outline:none}
+.err{color:var(--danger);font-size:13.5px;min-height:22px}
+#scrim{display:none}
+
+/* ---------- smaller screens ---------- */
+@media (max-width:1180px){
+  #top{display:flex}
+  #mind{position:fixed;inset:0 0 0 auto;width:min(380px,92vw);z-index:6;transform:translateX(110%);transition:transform .22s ease;background:var(--card)}
+  body.mind #mind{transform:none}
+  body.mind #scrim,body.open #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5}
+  body:not([data-tab=chat]) #mindbtn{display:none}
+}
+@media (max-width:820px){
+  #app{grid-template-columns:1fr;padding:0;gap:0}
+  #rail{position:fixed;inset:0 auto 0 0;width:min(86%,320px);z-index:6;transform:translateX(-104%);transition:transform .22s ease;background:var(--card)}
+  body.open #rail{transform:none}
+  #menu{display:inline-flex}
+  #msgs{padding:20px 14px 8px}
+  form{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+  .m.user{max-width:88%}
+  .empty{padding-top:1vh}
+  .empty .bigorb{width:52px;height:52px;font-size:52px;margin-bottom:16px}
+  .sugs{grid-template-columns:1fr}
+  .sug{flex-direction:row;align-items:center;gap:12px;padding:12px 14px}
+  .sug .ic{margin:0;flex:none}
+  .sug span{display:none}
+  .page{padding:24px 16px 50px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="chat">
+<div id="login"><div class="in">
+  <div class="orb"></div>
+  <h1>Connect to TiTia</h1>
+  <p>Paste the API key printed in the terminal when the server started.</p>
+  <input id="key" type="password" placeholder="API key" autocomplete="off" aria-label="API key">
+  <div class="err" id="loginerr"></div>
+  <button class="btn wide" id="connect">Connect</button>
+</div></div>
+
+<div id="scrim"></div>
+<div id="app">
+  <aside id="rail">
+    <div class="brand"><span class="orb"></span>TiTia</div>
+    <nav id="tabs" aria-label="Sections">
+      <button data-t="chat" class="on"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></button>
+      <button data-t="memory"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></svg><span>Memory</span></button>
+      <button data-t="skills"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg><span>Skills</span></button>
+      <button data-t="knowledge"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13"/></svg><span>Knowledge</span></button>
+      <button data-t="persona"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg><span>Personality</span></button>
+      <button data-t="workspace"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg><span>Workspace</span></button>
+      <div class="navgrp">Team</div>
+      <button data-t="team"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c.7-.3 1.3-.5 2-.5 3 0 6 2 6 5"/></svg><span>Team</span></button>
+      <button data-t="board"><svg viewBox="0 0 24 24"><path d="M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v7h-4z"/></svg><span>Board</span></button>
+      <div class="navgrp">Control</div>
+      <button data-t="models"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7zM10 10h4v4h-4zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span>Models</span></button>
+      <button data-t="tools"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4"/></svg><span>Tools and safety</span></button>
+      <button data-t="govern"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8 12h8M8 9h8M8 15h5"/></svg><span>Governance</span></button>
+      <button data-t="auto"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg><span>Automations</span></button>
+      <button data-t="scheduler"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></svg><span>Scheduler</span></button>
+      <button data-t="channels"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg><span>Channels</span></button>
+      <button data-t="api"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>API</span></button>
+      <div class="navgrp">Insight</div>
+      <button data-t="analytics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Usage</span></button>
+      <button data-t="logs"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Logs</span></button>
+      <button data-t="status"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Status</span></button>
+      <button data-t="system"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>System</span></button>
+    </nav>
+    <button class="newchat" id="new"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg>New chat</button>
+    <input id="sq" type="search" placeholder="Search chats" aria-label="Search chats">
+    <div id="sessions"></div>
+    <div class="foot"><span class="dot" id="dot"></span><span id="who">connecting...</span><button id="theme" aria-label="Switch light or dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div>
+  </aside>
+
+  <main>
+    <header id="top">
+      <button class="ib" id="menu" aria-label="Open chats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      <span class="ttl"><span class="orb"></span>TiTia</span>
+      <button class="ib" id="mindbtn" aria-label="What TiTia knows"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg></button>
+    </header>
+
+    <section class="pane on" id="p-chat">
+      <div class="conv">
+        <div id="msgs"><div class="col" id="col"></div></div>
+        <form id="f" style="position:relative">
+          <div id="slash" role="listbox" aria-label="Commands"></div>
+          <div class="box" style="position:relative">
+            <textarea id="in" rows="1" placeholder="Ask TiTia anything" aria-label="Message"></textarea>
+            <button class="send" id="send" type="submit" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+          </div>
+        </form>
+      </div>
+      <aside id="mind" aria-label="What TiTia knows">
+        <div class="mind-in">
+          <h2>What TiTia knows</h2>
+          <p class="lead">Updates the moment TiTia learns something.</p>
+          <div id="mindbody"></div>
+        </div>
+        <div class="mfoot"><button class="lnk" data-go="memory">Edit memory</button><button class="lnk" data-go="skills">Manage skills</button></div>
+      </aside>
+    </section>
+
+    <section class="pane" id="p-memory"><div class="page"><div class="in">
+      <h1>Memory</h1>
+      <p class="sub">Short notes TiTia reads at the start of every chat. Edit them any time. Changes apply to your next chat.</p>
+      <div id="memcards"></div>
+    </div></div></section>
+
+    <section class="pane" id="p-skills"></section>
+
+    <section class="pane" id="p-knowledge"></section>
+    <section class="pane" id="p-persona"></section>
+    <section class="pane" id="p-workspace"></section>
+    <section class="pane" id="p-team"></section>
+    <section class="pane" id="p-board"></section>
+    <section class="pane" id="p-govern"></section>
+    <section class="pane" id="p-auto"></section>
+    <section class="pane" id="p-system"></section>
+    <section class="pane" id="p-models"></section>
+    <section class="pane" id="p-tools"></section>
+    <section class="pane" id="p-scheduler"></section>
+    <section class="pane" id="p-channels"></section>
+    <section class="pane" id="p-api"></section>
+    <section class="pane" id="p-analytics"></section>
+    <section class="pane" id="p-logs"></section>
+    <section class="pane" id="p-status"></section>
+  </main>
+</div>
+
+<script src="/pages-core.js"></script>
+<script src="/pages-models.js"></script>
+<script src="/pages-ops.js"></script>
+<script src="/pages-insight.js"></script>
+<script src="/pages-team.js"></script>
+<script src="/pages-control.js"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let KEY = ''; try{ KEY = localStorage.getItem('titia_key') || localStorage.getItem('mira_key') || ''; if(KEY) localStorage.setItem('titia_key', KEY); }catch(e){}   // mira_key: kept from before the rename
+let SID = null, busy = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function md(src){
+  const lines = esc(src).split('\n'); let out = '', list = null;
+  const inline = t => t.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  const close = () => { if(list){ out += '</'+list+'>'; list = null; } };
+  for(const ln of lines){
+    let m;
+    if((m = ln.match(/^\s*[-*] (.*)/))){ if(list!=='ul'){close(); out+='<ul>'; list='ul';} out += '<li>'+inline(m[1])+'</li>'; }
+    else if((m = ln.match(/^\s*\d+\. (.*)/))){ if(list!=='ol'){close(); out+='<ol>'; list='ol';} out += '<li>'+inline(m[1])+'</li>'; }
+    else if(!ln.trim()){ close(); }
+    else { close(); out += '<p>'+inline(ln)+'</p>'; }
+  }
+  close(); return out;
+}
+
+async function api(path, opts = {}){
+  const r = await fetch(path, {...opts, headers: {'Authorization':'Bearer '+KEY, 'Content-Type':'application/json', ...(opts.headers||{})}});
+  if(r.status === 401){ showLogin('That key was not accepted. Check it and try again.'); throw new Error('401'); }
+  if(!r.ok){ let t=''; try{ t=(await r.json()).error }catch(e){} throw new Error(t || r.statusText); }
+  return r.json();
+}
+$('#theme').onclick = () => { const r = document.documentElement, t = r.dataset.theme==='light' ? 'dark' : 'light'; r.dataset.theme = t; try{ localStorage.setItem('titia_theme', t); }catch(e){} $('meta[name=theme-color]').content = t==='light' ? '#f3f1ea' : '#0f1311'; };
+function showLogin(msg){ $('#login').style.display='flex'; $('#loginerr').textContent = msg||''; $('#key').focus(); }
+$('#connect').onclick = () => { KEY = $('#key').value.trim(); localStorage.setItem('titia_key', KEY); $('#login').style.display='none'; init(); };
+$('#key').addEventListener('keydown', e => { if(e.key==='Enter') $('#connect').click(); });
+
+// ---------- navigation ----------
+function tab(t){
+  document.body.dataset.tab = t;
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t===t));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.id==='p-'+t));
+  if(t==='memory') loadMemory(); if(t==='chat') loadMind();
+  if(PAGES[t]) PAGES[t].load().catch(e => { if(e.message!=='401') toast(e.message, true); });
+  if(t!=='logs') clearInterval(PAGES.logs.timer);
+  if(t!=='board') clearInterval(PAGES.board.timer);
+  side(false); mind(false);
+}
+$$('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+$$('[data-go]').forEach(b => b.onclick = () => tab(b.dataset.go));
+const side = o => document.body.classList.toggle('open', o);
+const mind = o => document.body.classList.toggle('mind', o);
+$('#menu').onclick = () => side(true); $('#mindbtn').onclick = () => mind(true);
+$('#scrim').onclick = () => { side(false); mind(false); };
+
+// ---------- chat ----------
+const SUGS = [
+  {i:'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', t:'Introduce yourself', x:'My name is Sam and I prefer short answers'},
+  {i:'M13 2L4 14h7l-1 8 9-12h-7l1-8z', t:'Teach a routine', x:'Teach skill weekly-report: pull the sales CSV; summarize totals by region; email the team after I approve'},
+  {i:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5', t:'Check what I know', x:'What do you remember about me?'},
+  {i:'M6 4l14 8-14 8z', t:'Run a saved routine', x:'Do the weekly report'}];
+function greet(){ const h = new Date().getHours(); return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+function welcome(){
+  $('#col').innerHTML = '<div class="empty"><div class="orb bigorb"></div><h1>'+greet()+'.</h1><p>Tell me once and I\u2019ll remember. TiTia keeps short notes about you, saves routines you show it, and can search your old chats.</p><div class="sugs" id="sugs"></div></div>';
+  SUGS.forEach(s => { const b = document.createElement('button'); b.className='sug'; b.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24"><path d="'+s.i+'"/></svg></div><b>'+esc(s.t)+'</b><span>'+esc(s.x)+'</span>'; b.onclick = () => send(s.x); $('#sugs').appendChild(b); });
+}
+function clearEmpty(){ const e = $('.empty'); if(e) e.remove(); }
+function addMsg(role, text){
+  clearEmpty(); const d = document.createElement('div'); d.className = 'm '+role+(role==='assistant'?' titia':'');
+  d.dataset.raw = text; d.innerHTML = role==='assistant' ? md(text) : esc(text);
+  $('#col').appendChild(d); scroll(); return d;
+}
+const LABEL = {memory:'Memory', skill_view:'Skill', skill_manage:'Skill', session_search:'Search', web_fetch:'Web', web_search:'Web search', get_time:'Clock', terminal:'Terminal', process:'Process', read_file:'Read file', write_file:'Write file', patch:'Edit file', list_dir:'Folder', search_files:'Find in files', rollback:'Undo', execute_code:'Code', todo:'Checklist', clarify:'Question', delegate_task:'Helpers', cronjob:'Schedule', send_message:'Message'};
+const learns = (name, text) => (name==='memory' || name==='skill_manage') && !/read|list|view|load|match|working/i.test(text);
+function fillChip(c, name, text, ok=true){
+  const learned = ok && learns(name, text);
+  c.className = 'trace titia'+(ok?'':' err')+(learned?' learned':'');
+  const t = text.length > 110 ? text.slice(0,110)+'\u2026' : text;
+  c.innerHTML = '<span class="tn">'+esc(LABEL[name]||name)+'</span><span>'+(learned?'<span class="hl fresh">'+esc(t)+'</span>':esc(t))+'</span>';
+}
+function addChip(name, text, ok=true){
+  clearEmpty(); const c = document.createElement('div'); fillChip(c, name, text, ok);
+  $('#col').appendChild(c); scroll(); return c;
+}
+function scroll(){ const m = $('#msgs'); m.scrollTop = m.scrollHeight; }
+
+let ABORT = null;
+async function send(text){
+  text = (text||'').trim(); if(busy || !text) return;
+  busy = true; setBusy(true); $('#in').value=''; grow(); side(false); mind(false);
+  addMsg('user', text);
+  let holder = null, chip = null, got = false, subs = {};
+  const typing = () => { const h = addMsg('assistant', ''); h.classList.add('typing'); h.innerHTML = '<i></i><i></i><i></i>'; return h; };
+  holder = typing(); ABORT = new AbortController();
+  try{
+    const r = await fetch('/v1/chat', {method:'POST', signal:ABORT.signal, headers:{'Authorization':'Bearer '+KEY,'Content-Type':'application/json'}, body: JSON.stringify({message:text, session_id:SID})});
+    if(r.status===401){ showLogin('That key was not accepted. Check it and try again.'); throw new Error('401'); }
+    if(!r.ok) throw new Error((await r.json()).error || r.statusText);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf='';
+    for(;;){
+      const {value, done} = await rd.read(); if(done) break;
+      buf += dec.decode(value, {stream:true}); let i;
+      while((i = buf.indexOf('\n\n')) >= 0){
+        const raw = buf.slice(0,i); buf = buf.slice(i+2);
+        const ev = (raw.match(/^event: (.*)$/m)||[])[1], data = JSON.parse((raw.match(/^data: (.*)$/m)||[,'{}'])[1]);
+        if(ev==='session'){ SID = data.id; }
+        else if(ev==='tool'){
+          if(holder && !got) holder.remove(); else if(holder) holder.classList.remove('typing');
+          chip = addChip(data.name, data.name==='terminal' ? '$ '+String(data.args.command||'').slice(0,90) : 'working...'); holder = typing(); got = false;
+        }
+        else if(ev==='tool_result' && chip){ fillChip(chip, data.name, data.summary, data.ok); if(data.ok && (data.name==='memory'||data.name==='skill_manage')) loadMind(); }
+        else if(ev==='subagent'){ if(data.event==='tool'){ const k = 'h'+data.index; subs[k] = subs[k] || addChip('Helper '+(data.index+1), ''); subs[k].lastChild.textContent = data.name; } }
+        else if(ev==='approval'){ addAsk(data); }
+        else if(ev==='compressed'){ addChip('Chat', data.message); }
+        else if(ev==='goal'){ goalChip(data); }
+        else if(ev==='budget'){ banner(data.message); }
+        else if(ev==='route'){ addChip('Quick model', (data.model||'cheaper model')+' answered this simple message', true); }
+        else if(ev==='revised'){ banner(data.message); }
+        else if(ev==='todo'){ addChip('Checklist', data.items.filter(x=>x.status==='done').length+' of '+data.items.length+' done'); }
+        else if(ev==='token'){ if(!got){ got = true; holder.dataset.raw = ''; holder.classList.remove('typing'); } holder.dataset.raw += data.text; holder.innerHTML = md(holder.dataset.raw); scroll(); }
+      }
+    }
+  }catch(e){ if(e.name==='AbortError'){ /* stopped by the person */ } else if(e.message!=='401'){ if(!holder) holder = typing(); got = true; holder.classList.remove('typing'); holder.dataset.raw = 'That did not go through. '+e.message; holder.innerHTML = md(holder.dataset.raw); } }
+  if(holder){ holder.classList.remove('typing'); if(!got) holder.remove(); }
+  ABORT = null; busy = false; setBusy(false); $('#in').focus(); loadSessions(); loadMind();
+}
+function setBusy(b){
+  const btn = $('#send'); btn.dataset.stop = b ? '1' : '';
+  btn.setAttribute('aria-label', b ? 'Stop' : 'Send');
+  btn.innerHTML = b ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>' : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+}
+function stopChat(){ if(SID) api('/v1/chat/stop', {method:'POST', body:JSON.stringify({session_id:SID})}).catch(()=>{}); }
+// a risky action waits for a yes or no
+function addAsk(a){
+  clearEmpty(); const c = el('div', {class:'ask'}, el('b', {}, 'TiTia wants to run this '+a.kind), el('pre', {}, a.detail), el('div', {class:'why'}, 'Why it asks: '+a.reason));
+  const answer = async (approve, remember) => { try{ await api('/v1/approvals/'+a.id, {method:'POST', body:JSON.stringify({approve, remember})}); }catch(e){ toast(e.message, true); }
+    c.classList.add('done'); c.querySelector('.btns').replaceWith(el('div', {class:'why'}, approve ? 'You allowed it.' : 'You said no.')); };
+  c.append(el('div', {class:'btns'}, el('button', {class:'btn sm', on:{click:()=>answer(true,false)}}, 'Allow once'), el('button', {class:'btn ghost sm', on:{click:()=>answer(true,true)}}, 'Always allow this'), el('button', {class:'btn danger sm', on:{click:()=>answer(false,false)}}, 'No')));
+  const w = el('div', {class:'titia'}); w.append(c); $('#col').appendChild(w); scroll();
+}
+
+// ---------- goal chip, budget banner, slash menu ----------
+const GOALWORD = {continue:'working on it', done:'done', waiting:'waiting for you', budget:'paused', paused:'paused'};
+function goalChip(g){
+  const c = addChip('Goal', (GOALWORD[g.status]||g.status)+' · turn '+g.turn+' of '+g.max+(g.reason ? ' · '+g.reason : ''), g.status!=='budget');
+  c.classList.add('goal'); return c;
+}
+function banner(text){
+  let b = $('#banner'); if(!b){ b = el('div', {id:'banner', class:'banner', role:'status'}); $('#msgs').before(b); }
+  b.textContent = text; b.style.display = 'block'; setTimeout(() => { b.style.display = 'none'; }, 12000);
+}
+let CMDS = null, SLASH = [], SI = 0;
+async function slashInit(){ try{ CMDS = (await api('/v1/commands')).commands; }catch(e){ CMDS = []; } }
+function slashUpdate(){
+  const box = $('#slash'), v = $('#in').value;
+  if(!v.startsWith('/') || v.includes('\n') || /^\/\S+\s/.test(v)){ box.style.display = 'none'; SLASH = []; return; }
+  if(!CMDS){ slashInit().then(slashUpdate); return; }
+  const q = v.slice(1).toLowerCase();
+  SLASH = CMDS.filter(c => c.name.slice(1).startsWith(q)).slice(0, 12); SI = 0;
+  box.innerHTML = '';
+  SLASH.forEach((c, i) => box.append(el('button', {type:'button', role:'option', class:i===0?'on':'', on:{mousedown:e => { e.preventDefault(); slashPick(i); }}}, el('b', {}, c.name+(c.args?' '+c.args:'')), el('span', {}, c.help))));
+  box.style.display = SLASH.length ? 'block' : 'none';
+}
+function slashPick(i){ const c = SLASH[i]; if(!c) return; $('#in').value = c.name+(c.args ? ' ' : ''); $('#slash').style.display = 'none'; SLASH = []; grow(); $('#in').focus(); if(!c.args){ /* runs when you press Enter */ } }
+function slashMove(d){ SI = (SI + d + SLASH.length) % SLASH.length; [...$('#slash').children].forEach((b, i) => b.classList.toggle('on', i===SI)); $('#slash').children[SI].scrollIntoView({block:'nearest'}); }
+$('#in').addEventListener('input', slashUpdate);
+$('#in').addEventListener('keydown', e => {
+  if(!SLASH.length) return;
+  if(e.key==='ArrowDown'){ e.preventDefault(); slashMove(1); } else if(e.key==='ArrowUp'){ e.preventDefault(); slashMove(-1); }
+  else if(e.key==='Tab' || (e.key==='Enter' && !e.shiftKey && $('#in').value.trim() !== SLASH[SI].name)){ e.preventDefault(); e.stopImmediatePropagation(); slashPick(SI); }
+  else if(e.key==='Escape'){ $('#slash').style.display = 'none'; SLASH = []; }
+}, true);
+function grow(){ const t = $('#in'); t.style.height='auto'; t.style.height = Math.min(t.scrollHeight,160)+'px'; }
+$('#in').addEventListener('input', grow);
+$('#in').addEventListener('keydown', e => { if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); $('#f').requestSubmit(); } });
+$('#f').onsubmit = e => { e.preventDefault(); if(busy){ stopChat(); return; } send($('#in').value); };
+$('#new').onclick = () => { SID = null; welcome(); loadSessions(); tab('chat'); $('#in').focus(); };
+
+let SQ = '';
+async function loadSessions(){
+  let list;
+  if(SQ.length > 1){ const {matches} = await api('/v1/sessions/search?q='+encodeURIComponent(SQ)); const seen = new Set(); list = matches.filter(m => !seen.has(m.session_id) && seen.add(m.session_id)).map(m => ({id:m.session_id, title:m.title, platform:'match', updated:m.ts, snip:m.snip})); }
+  else list = (await api('/v1/sessions')).sessions;
+  const box = $('#sessions'); box.innerHTML = '';
+  if(!list.length) box.append(el('div', {class:'s', style:'color:var(--rail-slate)'}, SQ ? 'No chat mentions that.' : 'No chats yet.'));
+  list.forEach(s => {
+    const b = el('button', {class:'s'+(s.id===SID?' on':''), on:{click:async()=>{
+      SID = s.id; const d = await api('/v1/sessions/'+s.id); $('#col').innerHTML='';
+      d.messages.forEach(m => m.role==='tool' ? addChip(m.name, m.content) : m.goal ? addChip('Goal', 'kept working toward the goal') : addMsg(m.role, m.content));
+      tab('chat'); loadSessions(); }}}, s.title, el('small', {}, s.snip ? s.snip.replace(/\*\*/g,'') : s.platform+' \u00b7 '+new Date(s.updated*1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})));
+    const acts = el('div', {class:'sessact'},
+      el('button', {title:'Rename', 'aria-label':'Rename chat', on:{click:e=>{ e.stopPropagation(); const n = prompt('Name this chat', s.title); if(n) api('/v1/sessions/'+s.id, {method:'PATCH', body:JSON.stringify({title:n})}).then(loadSessions); }}}, '\u270E'),
+      el('button', {title:'Copy into a new chat', 'aria-label':'Fork chat', on:{click:async e=>{ e.stopPropagation(); const r = await api('/v1/sessions/'+s.id+'/fork', {method:'POST', body:'{}'}); toast('Copied. Open it from the list.'); loadSessions(); }}}, '\u2442'),
+      el('button', {title:'Download', 'aria-label':'Export chat', on:{click:async e=>{ e.stopPropagation(); const r = await fetch('/v1/sessions/'+s.id+'/export', {headers:{Authorization:'Bearer '+KEY}}); const u = URL.createObjectURL(await r.blob()); const a = el('a', {href:u, download:'titia-'+s.id+'.md'}); document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(u); }}}, '\u2193'),
+      el('button', {title:'Delete', 'aria-label':'Delete chat', on:{click:e=>{ e.stopPropagation(); ask('Delete this chat?', 'It is removed for good.', 'Delete', async()=>{ await api('/v1/sessions/'+s.id, {method:'DELETE'}); if(SID===s.id){ SID=null; welcome(); } loadSessions(); }); }}}, '\u00d7'));
+    box.append(el('div', {class:'sw-s'}, b, acts));
+  });
+}
+$('#sq').addEventListener('input', e => { clearTimeout(window._sqt); window._sqt = setTimeout(() => { SQ = e.target.value.trim(); loadSessions(); }, 250); });
+
+// ---------- what TiTia knows ----------
+const SEEN = new Set(); let mindReady = false;
+const notes = t => (t||'').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => l.replace(/^[-*\u2022]\s*/,'')).filter(l => !/^nothing yet\.?$/i.test(l));
+async function loadMind(){
+  let files, skills;
+  try{ [{files}, {skills}] = await Promise.all([api('/v1/memory'), api('/v1/skills')]); }catch(e){ return; }
+  const fresh = k => { const isNew = mindReady && !SEEN.has(k); SEEN.add(k); return isNew; };
+  const group = (title, f, key, none) => {
+    const items = notes(f.text), used = f.text.length;
+    return '<section class="mg"><div class="mh"><h3>'+title+'</h3><span class="cap">'+used.toLocaleString()+' of '+f.cap.toLocaleString()+'</span></div>'
+      + '<div class="meter"><i style="width:'+Math.min(100, Math.round(used/f.cap*100))+'%"></i></div>'
+      + (items.length ? '<ul>'+items.map(t => '<li>'+(fresh(key+t)?'<span class="hl fresh">'+esc(t)+'</span>':esc(t))+'</li>').join('')+'</ul>' : '<div class="none">'+none+'</div>')
+      + '</section>';
+  };
+  const sk = '<section class="mg"><div class="mh"><h3>Skills</h3><span class="cap">'+skills.length+' saved</span></div><div style="height:10px"></div>'
+    + (skills.length ? '<ul>'+skills.map(s => '<li class="sk"><b>'+(fresh('s:'+s.name)?'<span class="hl fresh">'+esc(s.name)+'</span>':esc(s.name))+'</b><span>'+esc(s.description)+'</span></li>').join('')+'</ul>'
+      : '<div class="none">None yet. Try: <code>Teach skill my-task: step one; step two</code></div>') + '</section>';
+  $('#mindbody').innerHTML = group('About you', files['USER.md'], 'u:', 'Nothing yet. Try: <code>My name is Sam</code>')
+    + group('Notes on your world', files['MEMORY.md'], 'm:', 'Nothing yet. Try: <code>Remember that I work Tuesdays</code>') + sk;
+  mindReady = true;
+}
+
+// ---------- memory ----------
+async function loadMemory(){
+  const {files} = await api('/v1/memory'), box = $('#memcards'); box.innerHTML='';
+  const info = {'USER.md':'About you','MEMORY.md':'Notes on your world','SOUL.md':'TiTia\u2019s character'};
+  for(const [name, f] of Object.entries(files)){
+    const c = document.createElement('div'); c.className='entry';
+    c.innerHTML = '<h3>'+info[name]+'<small>'+name+'</small></h3><p>Kept short on purpose, so every chat stays fast and cheap.</p><textarea spellcheck="false" aria-label="'+info[name]+'"></textarea><div class="row"><span class="cnt"></span><span class="sp"></span><button class="btn">Save changes</button></div>';
+    const ta = c.querySelector('textarea'), cnt = c.querySelector('.cnt'); ta.value = f.text;
+    const upd = () => { cnt.textContent = ta.value.length+' of '+f.cap+' characters'; cnt.classList.toggle('over', ta.value.length>f.cap); }; upd(); ta.oninput = upd;
+    c.querySelector('.btn').onclick = async e => { try{ await api('/v1/memory/'+name, {method:'PUT', body: JSON.stringify({text: ta.value})}); e.target.textContent='Saved'; }catch(err){ e.target.textContent='Not saved'; cnt.textContent = err.message; cnt.classList.add('over'); } setTimeout(()=>e.target.textContent='Save changes', 1800); };
+    box.appendChild(c);
+  }
+}
+
+async function init(){
+  if(!KEY){ showLogin(); return; }
+  try{
+    const s = await api('/v1/status');
+    $('#dot').className = 'dot'+(s.ready?' ok':''); $('#who').textContent = s.demo ? 'Demo mode, no AI model' : (s.model||s.provider);
+    if(!$('#col').children.length) welcome();
+    loadSessions(); loadMind();
+  }catch(e){ if(e.message!=='401'){ $('#who').textContent = 'Cannot reach the server'; } }
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+init();
+</script>
+</body>
+</html>

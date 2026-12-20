@@ -1,0 +1,14 @@
+# your data and secrets never go to GitHub
+data/
+.env
+*.key
+.api_key
+# python
+__pycache__/
+*.pyc
+# build output and editors
+*.zip
+*.tar.gz
+.DS_Store
+.vscode/
+.idea/

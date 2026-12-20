@@ -1,0 +1,10 @@
+{
+  "name": "TiTia",
+  "short_name": "TiTia",
+  "description": "Your personal AI agent with memory and skills",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1311",
+  "theme_color": "#0f1311",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
